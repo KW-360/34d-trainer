@@ -7,48 +7,165 @@
 <meta name="apple-mobile-web-app-title" content="34d Trainer">
 <meta name="claude:search" content="Lern-App mit Multiple-Choice-Fragen zur 34d-Prüfung für Versicherungsvermittler. Man wählt die Anzahl der Fragen, kreuzt Antworten an und bekommt jede Lösung erklärt. Falsch beantwortete Fragen kommen wieder.">
 <style>
-:root{--bg:#f4f5f7;--karte:#fff;--text:#1b1f24;--leise:#5d6673;--rand:#d5d9e0;--akzent:#1f5fbf;--gut:#1e7a3c;--gutbg:#e3f4e8;--schlecht:#b3261e;--schlechtbg:#fbe7e5}
-@media (prefers-color-scheme:dark){:root{--bg:#121417;--karte:#1c1f24;--text:#eceef1;--leise:#a2abb8;--rand:#343a43;--akzent:#6ea8ff;--gut:#6fd08c;--gutbg:#17301f;--schlecht:#ff8a80;--schlechtbg:#3a1d1b}}
-:root[data-theme="light"]{--bg:#f4f5f7;--karte:#fff;--text:#1b1f24;--leise:#5d6673;--rand:#d5d9e0;--akzent:#1f5fbf;--gut:#1e7a3c;--gutbg:#e3f4e8;--schlecht:#b3261e;--schlechtbg:#fbe7e5}
-:root[data-theme="dark"]{--bg:#121417;--karte:#1c1f24;--text:#eceef1;--leise:#a2abb8;--rand:#343a43;--akzent:#6ea8ff;--gut:#6fd08c;--gutbg:#17301f;--schlecht:#ff8a80;--schlechtbg:#3a1d1b}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:18px/1.5 -apple-system,system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
-h1{font-size:1.5rem;margin:0 0 16px}
-.karte{background:var(--karte);border:1px solid var(--rand);border-radius:14px;padding:18px;margin-bottom:14px}
-.leise{color:var(--leise);font-size:.9rem}
-.zahlen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
-.zahlen b{display:block;font-size:1.8rem}
-button{font:inherit;color:inherit;background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:12px 18px;cursor:pointer;min-height:48px;touch-action:manipulation}
-button.haupt{background:var(--akzent);border-color:var(--akzent);color:var(--karte);font-weight:600;width:100%}
-button:disabled{opacity:.5;cursor:default}
+:root{--bg:#f2f2f7;--karte:#fff;--text:#000;--leise:#636366;--rand:#c6c6c8;--fill:#7676801f;--akzent:#0069d9;--gut:#1b7f37;--gutbg:#e2f6e7;--schlecht:#c5221a;--schlechtbg:#ffe9e7;--leiste:#f9f9f9d9}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--karte:#1c1c1e;--text:#fff;--leise:#a1a1a8;--rand:#38383a;--fill:#7676803d;--akzent:#3d9bff;--gut:#30d158;--gutbg:#10301a;--schlecht:#ff6961;--schlechtbg:#3a1614;--leiste:#1c1c1ed9}}
+:root[data-theme="light"]{--bg:#f2f2f7;--karte:#fff;--text:#000;--leise:#636366;--rand:#c6c6c8;--fill:#7676801f;--akzent:#0069d9;--gut:#1b7f37;--gutbg:#e2f6e7;--schlecht:#c5221a;--schlechtbg:#ffe9e7;--leiste:#f9f9f9d9}
+:root[data-theme="dark"]{--bg:#000;--karte:#1c1c1e;--text:#fff;--leise:#a1a1a8;--rand:#38383a;--fill:#7676803d;--akzent:#3d9bff;--gut:#30d158;--gutbg:#10301a;--schlecht:#ff6961;--schlechtbg:#3a1614;--leiste:#1c1c1ed9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+main{max-width:700px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
+h1{font-size:2.05rem;line-height:1.15;letter-spacing:-.02em;font-weight:700;margin:8px 0 16px}
+.karte{background:var(--karte);border-radius:14px;padding:16px;margin-bottom:20px}
+.leise{color:var(--leise);font-size:.88rem}
+a{color:var(--akzent)}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+button{font:inherit;color:var(--akzent);background:var(--fill);border:0;border-radius:10px;padding:11px 16px;cursor:pointer;min-height:44px;touch-action:manipulation;transition:transform .12s,opacity .12s}
+button:active:not(:disabled),label.laden:active{transform:scale(.97);opacity:.7}
+button:disabled{opacity:.4;cursor:default}
+button.haupt{background:var(--akzent);color:#fff;font-weight:600;width:100%;min-height:50px;border-radius:12px}
+main>button{background:var(--karte);margin-bottom:12px}
+main>button.haupt{background:var(--akzent)}
+button.voll{width:100%;font-weight:600;min-height:50px;border-radius:12px;margin-bottom:8px}
+button.rot{color:var(--schlecht);width:100%}
+label.laden{display:block;text-align:center;background:var(--fill);color:var(--akzent);border-radius:12px;padding:13px;font-weight:600;cursor:pointer}
 .reihe{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.reihe button[aria-pressed="true"]{border-color:var(--akzent);box-shadow:inset 0 0 0 2px var(--akzent)}
-input[type=number]{font:inherit;color:inherit;background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:10px;width:6.5em;min-height:48px}
-label.stapel{display:flex;gap:10px;align-items:center;padding:6px 0}
-label.stapel input{width:22px;height:22px}
-.option{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px}
-.option strong{min-width:1.4em}
-.option[aria-checked="true"]{border-color:var(--akzent);box-shadow:inset 0 0 0 2px var(--akzent)}
+.reihe:has(>button[aria-pressed]){background:var(--fill);border-radius:10px;padding:2px;gap:0;flex-wrap:nowrap}
+.reihe>button[aria-pressed]{flex:1;background:none;color:var(--text);min-height:36px;padding:6px 4px;border-radius:8px}
+.reihe>button[aria-pressed="true"]{background:var(--karte);box-shadow:0 2px 6px #0000001f;font-weight:600}
+:root[data-theme="dark"] .reihe>button[aria-pressed="true"]{background:#636366}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .reihe>button[aria-pressed="true"]{background:#636366}}
+
+/* Gruppierte Listen wie in den iOS-Einstellungen */
+button.liste{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:11px 0;text-align:left;color:var(--text);background:none;border-radius:0;border-top:.5px solid var(--rand)}
+button.liste>span:first-child{flex:1}
+button.liste::after,button.kachel::after{content:"";width:8px;height:8px;flex:none;border-top:2px solid var(--leise);border-right:2px solid var(--leise);transform:rotate(45deg);opacity:.6;margin-right:3px}
+.karte>button.liste:first-child{border-top:0}
+main>button.liste{background:var(--karte);border:0;border-radius:14px;padding:12px 16px;margin-bottom:20px}
+.kacheln{background:var(--karte);border-radius:14px;margin-bottom:20px;overflow:hidden}
+button.kachel{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--text);background:none;border-radius:0;padding:0 12px 0 16px;min-height:52px}
+.kachel .bild{width:30px;height:30px;flex:none;border-radius:7px;display:grid;place-items:center;color:#fff}
+.kachel .bild svg{width:19px;height:19px}
+.kachel strong{font-weight:400;flex:1}
+.kachel+.kachel{position:relative}
+.kachel+.kachel::before{content:"";position:absolute;top:0;left:58px;right:0;border-top:.5px solid var(--rand)}
+
+/* Lernstand */
+.held{background:var(--karte);border-radius:20px;padding:18px;margin-bottom:20px}
+.held .oben{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.held .oben strong{font-size:1.2rem}.held .oben div div{color:var(--leise);font-size:.88rem}
+.ring{width:96px;height:96px;flex:none;border-radius:50%;display:grid;place-items:center}
+.ring b{width:76px;height:76px;border-radius:50%;background:var(--karte);display:grid;place-items:center;font-size:1.2rem}
+.zahlen{display:grid;grid-template-columns:repeat(2,1fr);text-align:center;margin:14px 0;font-size:.78rem;color:var(--leise)}
+.zahlen div+div{border-left:.5px solid var(--rand)}.zahlen b{display:block;font-size:1.5rem;color:var(--text)}
+.zahlen div:nth-child(1) b{color:var(--schlecht)}.zahlen div:nth-child(2) b{color:var(--gut)}
+.held button.los{width:100%;background:var(--akzent);color:#fff;font-weight:600;min-height:50px;border-radius:12px}
+.wahl{display:flex;background:var(--fill);border-radius:10px;padding:2px;margin-bottom:12px}
+.wahl button,.wahl input[type=number]{flex:1;min-width:0;width:0;min-height:36px;padding:6px 0;text-align:center;font:inherit;color:var(--text);background:none;border:0;border-radius:8px}
+.wahl button[aria-pressed="true"]{background:var(--karte);box-shadow:0 2px 6px #0000001f;font-weight:600}
+:root[data-theme="dark"] .wahl button[aria-pressed="true"]{background:#636366}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wahl button[aria-pressed="true"]{background:#636366}}
+
+/* Leiste und Kopfzeile */
+.abstand{height:calc(72px + env(safe-area-inset-bottom))}
+nav.leiste{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--leiste);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--rand);padding:2px 4px max(4px,env(safe-area-inset-bottom));z-index:2}
+.leiste button{flex:1;background:none;border-radius:0;padding:5px 0 3px;font-size:.66rem;font-weight:500;line-height:1.4;color:var(--leise)}
+.leiste button span{display:flex;justify-content:center}.leiste svg{width:25px;height:25px}
+.leiste button[aria-current="page"]{color:var(--akzent)}
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.kopf>strong,.kopf>span{flex:1;text-align:center}
+.kopf>button{order:-1;background:none;padding:8px 4px 8px 0;font-size:1.02rem}
+.kopf>button::before{content:"‹";font-size:1.5em;line-height:0;margin-right:3px;vertical-align:-.08em}
+
+/* Fragen */
+.option{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px;color:var(--text);background:var(--karte);border-radius:12px;box-shadow:inset 0 0 0 .5px var(--rand)}
+main>button.option{margin-bottom:10px}
+.option strong{min-width:1.4em;color:var(--akzent)}
+.option[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--akzent)}
 .option:disabled{opacity:1}
-.option.gut{background:var(--gutbg);border-color:var(--gut);box-shadow:inset 0 0 0 2px var(--gut)}
-.option.schlecht{background:var(--schlechtbg);border-color:var(--schlecht);box-shadow:inset 0 0 0 2px var(--schlecht)}
+.option.gut{background:var(--gutbg);box-shadow:inset 0 0 0 2px var(--gut)}
+.option.schlecht{background:var(--schlechtbg);box-shadow:inset 0 0 0 2px var(--schlecht)}
+.option.gut strong{color:var(--gut)}.option.schlecht strong{color:var(--schlecht)}
 .marke{margin-left:auto;white-space:nowrap;font-size:.85rem;font-weight:600}
-.urteil{font-size:1.2rem;font-weight:700;margin:0 0 8px}
-@media (max-width:520px){body{font-size:17px}.option{flex-wrap:wrap}.option>span:not(.marke){flex:1;min-width:0}.marke{width:100%;text-align:right}}
-label.laden{display:block;text-align:center;border:1px solid var(--akzent);color:var(--akzent);border-radius:12px;padding:12px;font-weight:600;cursor:pointer}
-.kopf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.urteil{font-size:1.25rem;font-weight:700;margin:0 0 8px}
+.fortschritt{height:4px;border-radius:2px;background:var(--fill);margin:-6px 0 14px;overflow:hidden}.fortschritt i{display:block;height:100%;background:var(--akzent)}
+@media (max-width:520px){.option{flex-wrap:wrap}.option>span:not(.marke){flex:1;min-width:0}.marke{width:100%;text-align:right}}
+
+/* Effekte */
+@keyframes auftauchen{from{opacity:0;transform:translateY(10px)}}
+@keyframes hupf{35%{transform:scale(1.045)}65%{transform:scale(.99)}}
+@keyframes wackel{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+@keyframes leuchten{from{box-shadow:inset 0 0 0 2px var(--gut),0 0 0 0 #30d15899}to{box-shadow:inset 0 0 0 2px var(--gut),0 0 0 18px #30d15800}}
+@keyframes ploppen{0%{transform:scale(0)}60%{transform:scale(1.2)}}
+@keyframes zeichnen{from{stroke-dashoffset:30}}
+.option.treffer{animation:hupf .5s,leuchten .9s ease-out}
+.option.daneben{animation:wackel .45s}
+.neu-da{animation:auftauchen .3s ease-out}
+.urteil.mit{display:flex;align-items:center;gap:12px}
+.abzeichen{width:38px;height:38px;flex:none;border-radius:50%;background:var(--gut);color:#fff;display:grid;place-items:center;animation:ploppen .45s ease-out}
+.abzeichen svg{width:24px;height:24px;stroke-width:3;stroke-dasharray:30;animation:zeichnen .5s .2s both}
+.serie{margin-left:auto;font-size:.85rem;background:#ff950026;border-radius:99px;padding:4px 10px;white-space:nowrap;animation:ploppen .5s .15s both}
+.konfetti{position:fixed;z-index:5;pointer-events:none;width:8px;height:12px;border-radius:2px}
+.gross{width:170px;height:170px;margin:6px auto 14px}.gross b{width:138px;height:138px;font-size:2.2rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Schalter, Haken, Felder */
+label.stapel{display:flex;flex-direction:row-reverse;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:.5px solid var(--rand)}
+label.stapel input{appearance:none;-webkit-appearance:none;width:51px;height:31px;flex:none;margin:0;border-radius:99px;background:var(--fill);position:relative;transition:background .2s}
+label.stapel input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0003;transition:transform .2s}
+label.stapel input:checked{background:#34c759}label.stapel input:checked::after{transform:translateX(20px)}
+.punkt{border-top:.5px solid var(--rand);padding:10px 0}.punkt:first-child{border:0}
+.punkt label{display:flex;gap:12px;align-items:flex-start;min-height:36px}
+.punkt input,.feld+label input,.karte>label:not(.stapel)>input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;flex:none;margin:0;border-radius:50%;border:2px solid var(--rand);position:relative}
+.punkt input:checked,.karte>label:not(.stapel)>input[type=checkbox]:checked{background:var(--akzent);border-color:var(--akzent);animation:ploppen .35s}
+.punkt input:checked::after,.karte>label:not(.stapel)>input[type=checkbox]:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.punkt input:checked+span{color:var(--leise);text-decoration:line-through}
+.punkt details,.punkt a{display:block;margin-left:38px;overflow-wrap:anywhere;color:var(--akzent)}.punkt details p{color:var(--text);font-size:.95rem}
+input[type=number],.zahl,textarea{font:inherit;color:var(--text);background:var(--fill);border:0;border-radius:10px;padding:10px 12px}
+input[type=number]{width:6.5em;min-height:44px}
+.zahl,textarea{width:100%}
+textarea{resize:vertical;overflow:hidden}
+textarea.prompt{overflow:auto;margin-top:10px}
+.feld{display:block;margin-top:14px;font-weight:600}.feld textarea{font-weight:400;margin-top:4px}
+
+.balken{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--fill);margin:6px 0}
+.balken span:first-child{background:#34c759}.balken span+span{background:#ff453a}
+li{margin:0 0 6px}ol{padding-left:22px}
+.gebiet{border-top:.5px solid var(--rand);padding:12px 0}.karte>.gebiet:first-child{border-top:0;padding-top:0}.karte>.gebiet:last-child{padding-bottom:0}
+.gebiet summary{min-height:28px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+.gebiet summary::-webkit-details-marker{display:none}
+.gebiet summary::after{content:"";width:8px;height:8px;flex:none;border-top:2px solid var(--leise);border-right:2px solid var(--leise);transform:rotate(45deg);transition:transform .2s;margin-right:3px}
+.gebiet details[open]>summary::after,details.gebiet[open]>summary::after{transform:rotate(135deg)}
+.quellen a{display:inline-block;margin:4px 14px 4px 0;padding:6px 0}
+.uhr{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.2rem}
+.nummern{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin-top:14px}.nummern button{padding:8px 0;color:var(--text)}
+.nummern button.belegt{background:var(--gutbg)}.nummern button[aria-current="step"]{box-shadow:inset 0 0 0 2px var(--akzent)}
+table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:.5px solid var(--rand)}td+td{text-align:right;white-space:nowrap}
 </style>
 </head>
 <body>
 <main id="app"><p>Lade Lernstand …</p></main>
 <script>
 let FRAGEN = [];
+const LISTEN = [];            // Checklisten, nur in der privaten App
+const KLAUSUREN = [];      // die 5 Klausuren, nur in der privaten App
+const MUENDLICH = null;      // 12 Fälle zur mündlichen Prüfung, nur in der privaten App
+const VERMUTET = {};        // Frage-ID → Paragrafen, bei denen das Gesetz nicht dasteht
 const TEILEN = true;          // true: leere Version zum Weitergeben, Fragen werden selbst geladen
 const KEY = TEILEN ? "trainer34d-teilen" : "trainer34d";
 const FKEY = KEY + "-fragen";
 let meldung = "";
-if (TEILEN) try { FRAGEN = JSON.parse(localStorage.getItem(FKEY)) || []; } catch {}
+// Fragen liegen in IndexedDB: localStorage wäre für viele Tabellen zu klein.
+const lager = (art, aktion) => new Promise((ja, nein) => {
+  const auf = indexedDB.open(KEY, 1);
+  auf.onupgradeneeded = () => auf.result.createObjectStore("s");
+  auf.onerror = () => nein(auf.error);
+  auf.onsuccess = () => {
+    const t = auf.result.transaction("s", art), anfrage = aktion(t.objectStore("s"));
+    t.oncomplete = () => { auf.result.close(); ja(anfrage.result); };
+    t.onerror = t.onabort = () => { auf.result.close(); nein(t.error); };
+  };
+});
 const app = document.getElementById("app");
 let stand = {reset: 0, q: {}};   // q[id] = {f: Fehler gesamt, s: richtig in Folge, t: Zeitpunkt}
 let cloud = null, speichert = false, nochmal = false, ort = "Nur auf diesem Gerät gespeichert.";
@@ -73,7 +190,14 @@ function mische(a, b) {
   for (const quelle of [a.q || {}, b.q || {}])
     for (const [id, e] of Object.entries(quelle))
       if (e.t > reset && (!q[id] || e.t > q[id].t)) q[id] = e;
-  return {reset, q};
+  const h = {};                                   // Haken der Checklisten, unabhängig vom Zurücksetzen
+  for (const quelle of [a.h || {}, b.h || {}])
+    for (const [id, e] of Object.entries(quelle))
+      if (!h[id] || e.t > h[id].t) h[id] = e;
+  const p = {...a.p, ...b.p};                     // Ergebnisse der Simulationen, je Startzeit
+  const m = {...a.m};                             // Vorbereitung der Fälle: je Fall zählt die neuere Fassung
+  for (const [id, e] of Object.entries(b.m || {})) if (!m[id] || e.t > m[id].t) m[id] = e;
+  return {reset, q, h, p, m};
 }
 function lokalSichern() { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch {} }
 async function sichern() {
@@ -93,6 +217,8 @@ async function sichern() {
   speichert = false;
 }
 async function laden() {
+  if (TEILEN) try { FRAGEN = await lager("readonly", s => s.get(FKEY)) || []; } catch {}
+  else try { saetze = await lager("readonly", s => s.get(EKEY)) || []; mitEigenen(); } catch {}
   try { const s = localStorage.getItem(KEY); if (s) stand = mische(stand, JSON.parse(s)); } catch {}
   const zuSpaet = new Promise((_, nein) => setTimeout(nein, 10000));
   try {
@@ -100,10 +226,12 @@ async function laden() {
       if (!window.claude?.use) return;
       const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
       if (!db || !user) return;
-      const doc = db.doc("data/users/" + await user.id() + "/lernstand");
+      const ich = "data/users/" + await user.id();
+      const doc = db.doc(ich + "/lernstand");
       const snap = await doc.get();
       if (snap.exists) stand = mische(stand, JSON.parse(snap.data().json));
       cloud = doc; ort = "Lernstand in deinem Konto gespeichert.";
+      if (!TEILEN) { ablage = db.collection(ich + "/lists/eigene"); await holeSaetze(); }
     })()]);
   } catch {}
   start();
@@ -130,6 +258,13 @@ function sauber(t) {
     .replace(/&lt;(\/?(?:b|i)|br)\s*\/?&gt;/g, "<$1>");
 }
 const kennung = t => { let a = 2166136261, b = 5381; for (const c of t) { a = Math.imul(a ^ c.codePointAt(0), 16777619); b = Math.imul(b, 33) ^ c.codePointAt(0); } return (a >>> 0).toString(16) + (b >>> 0).toString(16); };
+// Eine Paket-Datei enthält viele Tabellen hintereinander, jede beginnt mit "#separator:".
+function liesPaket(text, name) {
+  const teile = text.replace(/^\uFEFF/, "").split(/^(?=#separator:)/m).map(t => lies(t, name));
+  const einmal = new Map();
+  for (const f of teile.flatMap(t => t.fragen)) if (!einmal.has(f.id)) einmal.set(f.id, f);
+  return {fragen: [...einmal.values()], fehler: teile.reduce((s, t) => s + t.fehler, 0)};
+}
 function lies(text, name) {
   text = text.replace(/^\uFEFF/, "");
   let stapel = name.replace(/\.[^.]*$/, "");
@@ -146,7 +281,7 @@ function lies(text, name) {
       const m = teil.trim().match(/^([A-H])\)\s*([\s\S]*)$/);
       if (m) optionen.push([m[1], sauber(m[2])]); else if (teil.trim()) frage.push(sauber(teil.trim()));
     }
-    const t = (feld[1] || "").replace(/<\/?[bi]>/g, "").match(/Richtig:\s*([A-H]\b(?:\s*(?:,|und)\s*[A-H]\b)*)/);
+    const t = (feld[1] || "").replace(/<\/?[bi]>/g, "").match(/Richtig(?:\s*\([^)]*\))?\s*:\s*([A-H]\b(?:\s*(?:,|und)\s*[A-H]\b)*)/);
     const richtig = t ? t[1].match(/[A-H]/g) : [];
     if (!optionen.length || !richtig.length || richtig.some(b => !optionen.some(o => o[0] === b))) { fehler++; continue; }
     fragen.push({id: kennung(feld[0]), stapel: sauber(stapel), frage: frage.join("<br>"), optionen, richtig, erklaerung: sauber(feld[1])});
@@ -158,21 +293,21 @@ async function ladeDateien(dateien) {
   const zeilen = [];
   for (const d of dateien) {
     try {
-      const {fragen, fehler} = lies(await d.text(), d.name);
+      const {fragen, fehler} = d.fertig ? {fragen: d.fertig, fehler: 0} : liesPaket(await d.text(), d.name);
       if (fragen.length) {
         const namen = new Set(fragen.map(f => f.stapel)), ids = new Set(fragen.map(f => f.id));
-        FRAGEN = [...FRAGEN.filter(f => !namen.has(f.stapel) && !ids.has(f.id)), ...new Map(fragen.map(f => [f.id, f])).values()];
+        FRAGEN = [...FRAGEN.filter(f => !namen.has(f.stapel) && !ids.has(f.id)), ...fragen];
       }
       zeilen.push(`${d.name}: ${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} geladen` + (fehler ? `, ${fehler} nicht erkannt` : ""));
     } catch { zeilen.push(`${d.name}: Datei konnte nicht gelesen werden`); }
   }
-  try { localStorage.setItem(FKEY, JSON.stringify(FRAGEN)); }
+  try { await lager("readwrite", s => s.put(FRAGEN, FKEY)); }
   catch { zeilen.push("Der Speicher ist voll: Die Fragen sind nach dem Schließen wieder weg."); }
   meldung = zeilen.join("\n"); start();
 }
 function ladeKarte() {
   const entfernen = el("button", {onclick: e => {
-    if (e.target.dataset.sicher) { FRAGEN = []; try { localStorage.removeItem(FKEY); } catch {} meldung = ""; start(); }
+    if (e.target.dataset.sicher) { FRAGEN = []; lager("readwrite", s => s.delete(FKEY)).catch(() => {}); meldung = ""; start(); }
     else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich alle Fragen entfernen? Nochmal tippen"; }
   }}, "Alle Fragen entfernen");
   return el("div", {class: "karte"},
@@ -180,6 +315,142 @@ function ladeKarte() {
     el("label", {class: "laden"}, "Fragen laden", el("input", {type: "file", multiple: true, hidden: true, onchange: e => ladeDateien([...e.target.files])})),
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
     FRAGEN.length ? el("div", {class: "reihe"}, entfernen) : "");
+}
+
+// Eigene Fragen: ein PDF wird von einer KI in ein einfaches Textformat gebracht und hier eingefügt.
+const PROMPT = `Im Anhang ist ein PDF mit Prüfungsfragen (§34d IHK), teils als Bilder. Lies alle Fragen ab und erstelle daraus eine Textdatei zum Herunterladen mit dem Namen fragen.txt (kein Word, kein PDF). Kannst du keine Datei erstellen, gib alles in einem Codeblock aus. Der Inhalt muss genau dieses Format haben:
+
+THEMA: Hausrat
+FRAGE: Text der Frage
+A) erste Antwort
+B) zweite Antwort
+C) dritte Antwort
+RICHTIG: B
+VERMUTET: nein
+ERKLÄRUNG: kurze Begründung
+---
+
+Regeln:
+- Fragetext und Antworten wörtlich übernehmen. Zahlen und Paragrafen besonders genau lesen.
+- Antworten immer mit A) bis H) bezeichnen, auch wenn das PDF Zahlen benutzt. Mehrere richtige: RICHTIG: A, C
+- Steht die Lösung im PDF, VERMUTET: nein. Steht keine Lösung da, gib deine beste Antwort an und schreibe VERMUTET: ja.
+- Ist etwas unleserlich, schreibe [unleserlich] und erfinde nichts.
+- Als THEMA eines davon, wenn es passt: Lebensversicherung, Rentenversicherung, Betriebliche Altersvorsorge, Unfallversicherung, Krankenversicherung, Pflegeversicherung, Rechtsgrundlagen, Hausratversicherung, Wohngebäudeversicherung, Kfz-Versicherung, Haftpflichtversicherung, Rechtsschutzversicherung.
+- Bei Rechenaufgaben ohne Antwortauswahl: lass die Frage weg und nenne sie am Ende.
+- Nimm alle Fragen in die Datei. Passen sie nicht in eine, erstelle mehrere (fragen1.txt, fragen2.txt) und sag mir, ob noch Fragen fehlen.`;
+
+function liesText(text) {
+  if (/^\s*#separator:/.test(text)) { const t = liesPaket(text, "Eingefügt.tsv"); return {fragen: t.fragen, fehler: t.fehler ? [`${t.fehler} Zeilen der Tabelle nicht erkannt`] : []}; }
+  const fragen = [], fehler = [];
+  let thema = "Eigene Fragen", q = null, teil = null, nr = 0;
+  const fertig = () => {
+    if (!q) return;
+    const richtig = /^(?:[A-H](?![A-Za-zÄÖÜäöü])|und|[\s,;+&).])+$/.test(q.richtig) ? [...new Set(q.richtig.match(/[A-H]/g))] : [];
+    const namen = q.optionen.map(o => o[0]);
+    const grund = !q.frage.trim() ? "Fragetext fehlt" : namen.length < 2 ? "weniger als zwei Antworten" : new Set(namen).size < namen.length ? "Antwortbuchstabe doppelt"
+      : !richtig?.length ? "RICHTIG fehlt oder ist unklar" : richtig.some(b => !namen.includes(b)) ? "richtige Antwort gibt es nicht" : "";
+    if (grund) fehler.push(`Frage ${q.nr} („${q.frage.slice(0, 40)}“): ${grund}`);
+    else {
+      const rein = t => sauber(t.trim()).replace(/\n/g, "<br>");
+      const optionen = q.optionen.map(([b, t]) => [b, rein(t)]);
+      fragen.push({id: kennung(q.frage.trim() + q.optionen.join("|")), stapel: sauber("Eigene: " + q.thema), frage: rein(q.frage), optionen, richtig,
+        erklaerung: `<b>Richtig: ${richtig.join(", ")}</b>` + (q.vermutet ? "<br><br>⚠ Lösung vermutet (von der KI, bitte prüfen)" : "") +
+          (q.erklaerung.trim() ? "<br><br>" + rein(q.erklaerung) : "")});
+    }
+    q = null;
+  };
+  for (const roh of text.replace(/\r/g, "").split("\n")) {
+    const z = roh.replace(/\*\*/g, "").replace(/^\s*(?:#+\s*)?/, "");
+    if (/^(```|---+\s*$)/.test(z)) { fertig(); continue; }
+    let m;
+    if ((m = z.match(/^THEMA\s*:\s*(.*)$/i))) { fertig(); thema = m[1].trim() || thema; }
+    else if ((m = z.match(/^FRAGE\s*\d*\s*:\s*(.*)$/i))) { fertig(); q = {nr: ++nr, thema, frage: m[1], optionen: [], richtig: "", vermutet: false, erklaerung: ""}; teil = "frage"; }
+    else if (!q) continue;
+    else if ((m = z.match(/^RICHTIG\s*:\s*(.*)$/i))) { q.richtig = m[1].trim(); teil = null; }
+    else if ((m = z.match(/^VERMUTET\s*:\s*(.*)$/i))) { q.vermutet = /^ja/i.test(m[1].trim()); teil = null; }
+    else if ((m = z.match(/^ERKL(?:Ä|AE)RUNG\s*:\s*(.*)$/i))) { q.erklaerung = m[1]; teil = "erklaerung"; }
+    else if ((teil === "frage" || teil === "option") && (m = z.match(/^([A-H])\)\s*(.*)$/))) { q.optionen.push([m[1], m[2]]); teil = "option"; }
+    else if (!z.trim()) { if (teil === "erklaerung") q.erklaerung += "\n"; }
+    else if (teil === "frage") q.frage += "\n" + z;
+    else if (teil === "option") q.optionen.at(-1)[1] += " " + z;
+    else if (teil === "erklaerung") q.erklaerung += "\n" + z;
+  }
+  fertig();
+  return {fragen, fehler};
+}
+
+// Private App: eigene Sätze liegen im Konto (je Satz ein Dokument) und als Kopie auf dem Gerät.
+const BASIS = FRAGEN;                 // die fest eingebauten Fragen
+const EKEY = KEY + "-eigene";
+let saetze = [], ablage = null;       // saetze: {id, name, fragen, offen}
+function mitEigenen() {
+  const ids = new Set(BASIS.map(f => f.id));
+  FRAGEN = [...BASIS, ...saetze.flatMap(x => x.fragen).filter(f => !ids.has(f.id) && ids.add(f.id))];
+}
+const merkeSaetze = () => lager("readwrite", s => s.put(saetze, EKEY)).catch(() => {});
+async function hochladen(satz) {
+  if (!ablage) return false;
+  try { await ablage.doc(satz.id).set({name: satz.name, json: JSON.stringify(satz.fragen)}); delete satz.offen; return true; } catch { return false; }
+}
+async function holeSaetze() {
+  const snap = await ablage.get();
+  const drin = snap.docs.map(d => ({id: d.id, name: d.data().name, fragen: JSON.parse(d.data().json)}));
+  const offen = saetze.filter(x => x.offen && !drin.some(y => y.id === x.id));
+  saetze = [...drin, ...offen];
+  for (const x of offen) await hochladen(x);
+  mitEigenen(); merkeSaetze();
+}
+async function uebernimm(fragen) {
+  if (TEILEN) return ladeDateien([{name: "Eingefügt.tsv", fertig: fragen}]);
+  const t = Date.now();
+  let imKonto = true;
+  for (let i = 0; i < fragen.length; i += 100) {          // kleine Pakete, damit ein Dokument nicht zu groß wird
+    const teil = fragen.slice(i, i + 100);
+    const satz = {id: `${t}-${i / 100}`, name: `${new Date(t).toLocaleDateString("de-DE")}: ${[...new Set(teil.map(f => f.stapel.replace(/^Eigene: /, "")))].join(", ")}`, fragen: teil, offen: true};
+    saetze.push(satz);
+    imKonto = await hochladen(satz) && imKonto;
+  }
+  mitEigenen(); await merkeSaetze();
+  eigeneSeite(`${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} übernommen. ` + (imKonto ? "In deinem Konto gespeichert." : "Nur auf diesem Gerät gespeichert."));
+}
+const eigeneKarte = () => el("div", {class: "karte"}, el("button", {class: "haupt", onclick: () => eigeneSeite()}, "Dokumente hochladen"));
+function eigeneSeite(hinweis = "") {
+  const prompt = el("textarea", {class: "prompt", rows: 8, readonly: "", "aria-label": "Prompt"});
+  prompt.value = PROMPT;
+  const meldet = el("p", {class: "leise", role: "status"}, hinweis);
+  const eingabe = el("textarea", {class: "prompt", rows: 8, id: "einfuegen", "aria-label": "Antwort der KI", placeholder: "Hier die Antwort der KI einfügen"});
+  const vorschau = el("div", {});
+  eingabe.oninput = () => vorschau.replaceChildren();
+  const pruefen = () => {
+    const {fragen, fehler} = liesText(eingabe.value);
+    vorschau.replaceChildren(el("div", {class: "karte"},
+      el("p", {class: "urteil"}, `${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} erkannt`),
+      ...fehler.map(x => el("p", {style: "color:var(--schlecht)"}, "Nicht übernommen: " + x)),
+      ...fragen.map(f => el("details", {class: "gebiet"}, el("summary", {html: f.frage.slice(0, 90).replace(/<[^>]*$/, "")}), el("div", {html: f.frage}),
+        ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))), el("div", {html: f.erklaerung}))),
+      fragen.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; uebernimm(fragen); }}, `${fragen.length} übernehmen`) : ""));
+  };
+  zeige(el("div", {class: "kopf"}, el("strong", {}, "Dokumente hochladen"), el("button", {onclick: start}, "Zurück")),
+    el("div", {class: "karte"}, el("p", {}, "1. Prompt kopieren. 2. In Claude oder einer anderen KI dein PDF anhängen und den Prompt einfügen. 3. Die Datei der KI auf deinem Gerät sichern. 4. Hier die Datei laden."),
+      el("button", {class: "haupt", onclick: async () => {
+        try { await navigator.clipboard.writeText(PROMPT); meldet.textContent = "Prompt kopiert."; }
+        catch { prompt.closest("details").open = true; prompt.select(); meldet.textContent = "Bitte den markierten Text selbst kopieren."; }
+      }}, "Prompt kopieren"),
+      el("details", {}, el("summary", {}, "Prompt ansehen"), prompt)),
+    meldet,
+    el("div", {class: "karte"},
+      el("label", {class: "laden"}, "Datei von der KI laden", el("input", {type: "file", hidden: true, multiple: true, accept: ".txt,.md,.tsv,text/*", onchange: async e => {
+        const texte = await Promise.all([...e.target.files].map(d => d.text()));
+        eingabe.value = texte.join("\n").replace(/\uFEFF/g, ""); e.target.value = ""; pruefen(); }})),
+      el("details", {class: "gebiet"}, el("summary", {}, "Keine Datei? Text einfügen"), eingabe,
+        el("button", {class: "haupt", onclick: pruefen}, "Prüfen"))),
+    vorschau,
+    saetze.length ? el("div", {class: "karte"}, el("strong", {}, "Deine hochgeladenen Dateien"), ...saetze.map(x => el("div", {class: "gebiet"},
+      el("div", {}, `${x.name} (${x.fragen.length})`), el("button", {onclick: async e => {
+        if (!e.target.dataset.sicher) { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich löschen? Nochmal tippen"; return; }
+        if (ablage && !x.offen) try { await ablage.doc(x.id).delete(); } catch { meldet.textContent = "Löschen im Konto fehlgeschlagen."; return; }
+        saetze = saetze.filter(y => y !== x); mitEigenen(); await merkeSaetze(); eigeneSeite("Gelöscht.");
+      }}, "Löschen")))) : "");
 }
 
 const status = f => { const e = stand.q[f.id]; return !e ? "neu" : e.f > 0 && e.s < 2 ? "wiederholen" : "gekonnt"; };
@@ -192,41 +463,592 @@ function gewicht(f) {
   if (status(f) === "wiederholen") return e.s ? 3 : 8;
   return 1 / Math.max(e.s, 1);                   // gekonnt: mit jedem Treffer seltener
 }
-function ziehe(n) {
-  return misch(auswahlPool()
+function ziehe(n, liste = auswahlPool()) {
+  return misch(liste
     .map(f => ({f, los: Math.random() ** (1 / gewicht(f))}))
     .sort((a, b) => b.los - a.los).slice(0, n).map(x => x.f));
 }
 
-function start() {
-  const pool = auswahlPool();
-  const zahl = s => pool.filter(f => status(f) === s).length;
-  const stapel = [...new Set(FRAGEN.map(f => f.stapel))];
-  const n = Math.min(Math.max(anzahl, 1), pool.length);
-  const eingabe = el("input", {type: "number", min: 1, max: pool.length || 1, value: anzahl, inputmode: "numeric", "aria-label": "Eigene Anzahl",
-    onchange: e => { anzahl = parseInt(e.target.value, 10) || 20; start(); }});
-  const zuruecksetzen = el("button", {onclick: e => {
-    if (e.target.dataset.sicher) { stand = {reset: Date.now(), q: {}}; sichern(); start(); }
-    else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich alles löschen? Nochmal tippen"; }
-  }}, "Lernstand zurücksetzen");
-  if (TEILEN && !FRAGEN.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte());
+const erledigt = id => !!stand.h?.[id]?.on;
+function checkliste(liste) {
+  const zaehler = el("p", {class: "leise", role: "status"});
+  const zaehle = () => zaehler.textContent = `${liste.punkte.filter(p => erledigt(p.id)).length} von ${liste.punkte.length} erledigt`;
+  zaehle();
+  zeige(el("div", {class: "kopf"}, el("strong", {}, liste.titel), el("button", {onclick: start}, "Zurück")), zaehler,
+    el("div", {class: "karte"}, ...liste.punkte.map(p => el("div", {class: "punkt"},
+      el("label", {}, el("input", {type: "checkbox", checked: erledigt(p.id), onchange: e => {
+        (stand.h ||= {})[p.id] = {on: e.target.checked, t: Date.now()}; zaehle(); sichern();
+      }}), el("span", {}, p.text)),
+      p.hilfe ? el("details", {}, el("summary", {}, "So geht's"), ...p.hilfe.map(z => el("p", {}, z))) : "",
+      p.link ? el("a", {href: p.link, target: "_blank", rel: "noopener"}, "Link öffnen") : ""))));
+}
+const listenKarte = () => !LISTEN.length ? "" : el("div", {class: "karte"}, el("div", {}, "Checklisten"),
+  ...LISTEN.map(l => el("button", {class: "liste", onclick: () => checkliste(l)}, el("span", {}, l.titel),
+    el("span", {class: "leise"}, `${l.punkte.filter(p => erledigt(p.id)).length}/${l.punkte.length}`))));
+
+// Prüfungssimulation. Punkte je Fachgebiet wie auf einem IHK-Ergebnisblatt (schriftlicher Teil, 2024).
+const GEBIETE = [  // [Bereich, Fachgebiet, Punkte, Erkennung am Themennamen]; die Reihenfolge der Erkennung steht unten
+  ["A", "Private Vorsorge", 18, /lebensversicherung|altersvorsorge/], ["A", "Gesetzliche Rente", 6, /rentenversicherung/],
+  ["A", "Betriebliche Altersversorgung", 6, /betriebliche/], ["B", "Unfall", 10, /unfall/], ["B", "Kranken und Pflege", 12, /kranken|pflege/],
+  ["C", "Rechtliche Grundlagen", 18, /recht|vermittler|obliegenheit/], ["D", "Hausrat", 11, /hausrat/], ["D", "Wohngebäude", 11, /wohngeb|gebäude/],
+  ["E", "Kfz", 8, /kraftfahrt|kfz/], ["E", "Haftpflicht", 12, /haftpflicht/], ["E", "Rechtsschutz", 6, /rechtsschutz/]];
+const ERKENNUNG = [2, 1, 0, 10, 3, 4, 8, 9, 6, 7, 5];   // speziellere Namen zuerst
+const gebiet = f => { const name = f.stapel.toLowerCase(), i = ERKENNUNG.find(i => GEBIETE[i][3].test(name)); return i === undefined ? -1 : i; };
+const PKEY = KEY + "-pruefung";
+// Klausurfragen bekommen ihr Kapitel als Themennamen, damit die Auswertung je Fachgebiet klappt.
+for (const k of KLAUSUREN) for (const f of k.fragen) f.stapel = f.kapitel;
+const zahlWert = x => String(x).replace(/eur|€|qm|\s|\./gi, "").replace(/,(-|0*)$/, "");
+let klausurZeit = true, probe = null, uhr = null, simN = 30, simZeit = -1;   // -1: passend zur Anzahl (1,5 Minuten je Frage)
+
+// Bestehensregel laut Prüfungsablauf aus dem Kurs (Stand 07/2011): in 4 der 5 Teile mindestens 50 %, im fünften mindestens 30 %.
+// quoten: Anteil richtiger Antworten je Bereich A–E. Ganzzahlig verglichen, damit genau 50 % bzw. 30 % zählen.
+const istBestanden = teile => teile.filter(([r, n]) => 2 * r >= n).length >= 4 && teile.every(([r, n]) => 10 * r >= 3 * n);
+const PRUEFUNG_MIN = 160, VOLL = GEBIETE.reduce((a, g) => a + g[2], 0);
+const passendeZeit = n => n === VOLL ? PRUEFUNG_MIN : Math.round(n * 1.5);
+function ziehePruefung(n) {
+  const toepfe = GEBIETE.map((g, i) => misch(FRAGEN.filter(f => gebiet(f) === i)));
+  const da = GEBIETE.map((g, i) => toepfe[i].length ? g[2] : 0), summe = da.reduce((a, b) => a + b, 0);
+  if (!summe) return [];
+  // Anteile nach Punkten, Rest an die größten Nachkommastellen
+  const soll = da.map(p => n * p / summe), zahl = soll.map((x, i) => Math.min(Math.floor(x), toepfe[i].length));
+  const reihe = soll.map((x, i) => [x - Math.floor(x) + Math.random() / 1000, i]).sort((a, b) => b[0] - a[0]);
+  let offen = Math.min(n, toepfe.reduce((a, t) => a + t.length, 0)) - zahl.reduce((a, b) => a + b, 0);
+  while (offen > 0) for (const [, i] of reihe) if (offen > 0 && zahl[i] < toepfe[i].length) { zahl[i]++; offen--; }
+  return toepfe.flatMap((t, i) => t.slice(0, zahl[i]));
+}
+const merkeProbe = () => { try { localStorage.setItem(PKEY, JSON.stringify({...probe, fragen: probe.fragen.map(f => f.id)})); } catch {} };
+function gemerkteProbe() {
+  try {
+    const x = JSON.parse(localStorage.getItem(PKEY)); if (!x) return null;
+    const nach = new Map([...FRAGEN, ...KLAUSUREN.flatMap(k => k.fragen)].map(f => [f.id, f])), fragen = x.fragen.map(id => nach.get(id));
+    return fragen.every(Boolean) ? {...x, fragen} : null;
+  } catch { return null; }
+}
+function simKarte() {
+  const gesamt = GEBIETE.reduce((a, g) => a + g[2], 0), offen = gemerkteProbe();
+  if (!FRAGEN.some(f => gebiet(f) >= 0)) return "";
+  const minuten = simZeit < 0 ? passendeZeit(simN) : simZeit;
+  const wahl = (werte, ist, setze, text) => el("div", {class: "reihe"}, ...werte.map(w =>
+    el("button", {"aria-pressed": String(ist === w), onclick: () => { setze(w); start(); }}, text(w))));
+  const letzte = Object.entries(stand.p || {}).sort((a, b) => b[0] - a[0]).slice(0, 5);
+  return el("div", {class: "karte"}, el("strong", {}, "Prüfungssimulation"),
+    el("p", {class: "leise"}, "Gemischt aus allen Themen, Auswertung erst am Ende."),
+    wahl([30, 60, gesamt], simN, w => simN = w, w => `${w} Fragen`),
+    wahl([-1, 0, 60, 120, 160], simZeit, w => simZeit = w, w => w < 0 ? `${passendeZeit(simN)} Min. (passend)` : w ? `${w} Min.` : "ohne Zeit"),
+    offen ? el("button", {class: "haupt", onclick: () => { probe = offen; simFrage(); }}, "Laufende Prüfung fortsetzen (die Uhr läuft weiter)") : "",
+    el("div", {class: "reihe"}, el("button", {class: offen ? "" : "haupt", onclick: () => {
+      starte(ziehePruefung(simN), minuten, "");
+    }}, offen ? "Neue Prüfung (alte verwerfen)" : "Prüfung starten")),
+    letzte.length ? el("p", {class: "leise", style: "white-space:pre-line"}, "Letzte Ergebnisse:\n" + letzte.map(([t, e]) =>
+      `${new Date(+t).toLocaleDateString("de-DE")}${e.k ? ", " + e.k : ""}: ${e.r} von ${e.n} (${Math.round(100 * e.r / e.n)} %)`).join("\n")) : "");
+}
+function starte(fragen, minuten, titel) {
+  probe = {fragen, titel, i: 0, antworten: {}, start: Date.now(), ende: minuten ? Date.now() + minuten * 60000 : 0};
+  merkeProbe(); simFrage();
+}
+function klausurKarte() {
+  if (!KLAUSUREN.length) return "";
+  const offen = gemerkteProbe(), ergebnisse = Object.entries(stand.p || {}).sort((a, b) => b[0] - a[0]);
+  return el("div", {class: "karte"}, el("strong", {}, "Schriftliche Prüfung: 5 Klausuren"),
+    el("p", {class: "leise"}, "Je 118 Fragen, Auswertung am Ende."),
+    el("div", {class: "reihe"}, ...[true, false].map(z => el("button", {"aria-pressed": String(klausurZeit === z),
+      onclick: () => { klausurZeit = z; start(); }}, z ? `${PRUEFUNG_MIN} Min.` : "ohne Zeit"))),
+    ...KLAUSUREN.map(k => {
+      const letzte = ergebnisse.find(([, e]) => e.k === k.titel)?.[1];
+      return el("button", {class: "liste", onclick: e => {
+        const knopf = e.currentTarget;
+        if (offen && !knopf.dataset.sicher) { knopf.dataset.sicher = 1; knopf.firstChild.textContent = "Laufende Prüfung verwerfen? Nochmal tippen"; return; }
+        starte(k.fragen, klausurZeit ? PRUEFUNG_MIN : 0, k.titel);
+      }}, el("span", {}, k.titel), el("span", {class: "leise"}, letzte ? `zuletzt ${Math.round(100 * letzte.r / letzte.n)} %${letzte.ok === undefined ? "" : letzte.ok ? ", bestanden" : ", nicht bestanden"}` : "noch offen"));
+    }));
+}
+function simFrage() {
+  clearInterval(uhr);
+  if (probe.ende && Date.now() >= probe.ende) return simEnde(true);
+  const f = probe.fragen[probe.i], mehrfach = f.richtig.length > 1, wahl = new Set(probe.antworten[f.id] || []);
+  const anzeige = el("span", {class: "uhr", role: "timer"});
+  const tick = () => {
+    if (!probe.ende) return;
+    const rest = Math.max(0, Math.ceil((probe.ende - Date.now()) / 1000));
+    anzeige.textContent = `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, "0")}`;
+    if (!rest) simEnde(true);
+  };
+  const gehe = i => { probe.i = i; merkeProbe(); simFrage(); };
+  const knoepfe = f.optionen.map(([b, text]) => el("button", {class: "option", role: mehrfach ? "checkbox" : "radio", "aria-checked": String(wahl.has(b)),
+    onclick: () => {
+      if (!mehrfach) wahl.clear();
+      wahl.has(b) ? wahl.delete(b) : wahl.add(b);
+      if (wahl.size) probe.antworten[f.id] = [...wahl]; else delete probe.antworten[f.id];
+      merkeProbe();
+      knoepfe.forEach((k, i) => k.setAttribute("aria-checked", String(wahl.has(f.optionen[i][0]))));
+      nummern.children[probe.i].classList.toggle("belegt", wahl.size > 0);
+    }}, el("strong", {}, b + ")"), el("span", {html: text})));
+  const feld = f.zahl === undefined ? "" : el("label", {}, `Dein Ergebnis${f.einheit ? " in " + f.einheit : ""}:`,
+    el("input", {class: "zahl", inputmode: "numeric", value: probe.antworten[f.id]?.[0] || "", oninput: e => {
+      const wert = e.target.value.trim();
+      if (wert) probe.antworten[f.id] = [wert]; else delete probe.antworten[f.id];
+      merkeProbe(); nummern.children[probe.i].classList.toggle("belegt", !!wert);
+    }}));
+  const nummern = el("div", {class: "nummern"}, ...probe.fragen.map((x, i) =>
+    el("button", {class: probe.antworten[x.id] ? "belegt" : "", "aria-current": i === probe.i ? "step" : false, onclick: () => gehe(i)}, String(i + 1))));
+  const abgeben = el("button", {class: "haupt", onclick: e => {
+    const leer = probe.fragen.filter(x => !probe.antworten[x.id]).length;
+    if (e.target.dataset.sicher) return simEnde();
+    e.target.dataset.sicher = 1;
+    e.target.textContent = leer ? `${leer} ohne Antwort. Trotzdem abgeben? Nochmal tippen` : "Wirklich abgeben? Nochmal tippen";
+  }}, "Prüfung abgeben");
   zeige(
-    el("h1", {}, "34d Prüfungstrainer"),
-    el("div", {class: "karte zahlen"}, ...[["neu", "Neu"], ["wiederholen", "Wiederholen"], ["gekonnt", "Gekonnt"]]
-      .map(([k, t]) => el("div", {}, el("b", {}, String(zahl(k))), t))),
-    el("div", {class: "karte"}, el("div", {}, "Wie viele Fragen heute?"),
-      el("div", {class: "reihe"}, ...[10, 20, 30, 50].map(z =>
-        el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
-      el("button", {class: "haupt", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, `${n} Fragen starten`),
-      anzahl > pool.length ? el("p", {class: "leise"}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
-    stapel.length > 1 ? el("div", {class: "karte"}, el("div", {}, "Themen"), ...stapel.map(s =>
-      el("label", {class: "stapel"}, el("input", {type: "checkbox", checked: !stapelAus.has(s),
-        onchange: e => { e.target.checked ? stapelAus.delete(s) : stapelAus.add(s); start(); }}), s))) : "",
-    TEILEN ? ladeKarte() : "",
-    el("p", {class: "leise"}, ort), zuruecksetzen);
+    el("div", {class: "kopf"}, el("span", {class: "leise"}, `Frage ${probe.i + 1} von ${probe.fragen.length}`), anzeige,
+      el("button", {onclick: start}, "Verlassen")),
+    el("div", {class: "karte", html: f.frage}),
+    mehrfach ? el("p", {class: "leise"}, "Mehrere Antworten sind richtig.") : "",
+    ...knoepfe, feld,
+    el("div", {class: "reihe"}, el("button", {disabled: !probe.i, onclick: () => gehe(probe.i - 1)}, "← Zurück"),
+      el("button", {disabled: probe.i + 1 >= probe.fragen.length, onclick: () => gehe(probe.i + 1)}, "Weiter →")),
+    abgeben, nummern);
+  tick(); if (probe && probe.ende) uhr = setInterval(tick, 500);
+}
+function simEnde(abgelaufen) {
+  clearInterval(uhr);
+  const {fragen, antworten, titel, start: von} = probe, jetzt = Date.now();
+  const stimmt = f => { const a = antworten[f.id] || []; if (f.zahl !== undefined) return zahlWert(a[0] ?? "") === f.zahl;
+    return a.length === f.richtig.length && f.richtig.every(b => a.includes(b)); };
+  for (const f of fragen) if (antworten[f.id]) {          // beantwortete Fragen zählen auch für den Lernstand
+    const e = stand.q[f.id] || {f: 0, s: 0}, ok = stimmt(f);
+    stand.q[f.id] = {f: e.f + (ok ? 0 : 1), s: ok ? e.s + 1 : 0, t: jetzt};
+  }
+  const richtig = fragen.filter(stimmt).length;
+  // Ein Urteil gibt es nur für volle Prüfungen (118 Fragen).
+  const teile = [..."ABCDE"].map(b => fragen.filter(f => GEBIETE[gebiet(f)][0] === b)).map(t => [t.filter(stimmt).length, t.length]);
+  const ok = fragen.length === VOLL ? istBestanden(teile) : undefined;
+  const je = {};                                          // richtig/gestellt je Fachgebiet, für die Details
+  for (const f of fragen) { const x = je[gebiet(f)] ||= [0, 0]; x[0] += stimmt(f) ? 1 : 0; x[1]++; }
+  (stand.p ||= {})[von] = {r: richtig, n: fragen.length, k: titel, g: je, ...(ok === undefined ? {} : {ok})};
+  try { localStorage.removeItem(PKEY); } catch {}
+  probe = null; sichern();
+  if (ok || richtig >= .8 * fragen.length) setTimeout(() => konfetti(null, 140), 150);
+  const zeile = (name, liste) => liste.length ? el("tr", {}, el("td", {}, name),
+    el("td", {}, `${liste.filter(stimmt).length} von ${liste.length} (${Math.round(100 * liste.filter(stimmt).length / liste.length)} %)`)) : "";
+  zeige(el("h1", {}, titel ? `Ergebnis ${titel}` : "Prüfungsergebnis"),
+    el("div", {class: "karte"}, abgelaufen ? el("p", {}, "Die Zeit ist abgelaufen.") : "",
+      el("p", {class: "urteil"}, `${richtig} von ${fragen.length} richtig (${Math.round(100 * richtig / fragen.length)} %)`),
+      ok === undefined ? "" : el("p", {class: "urteil"}, ok ? "Bestanden" : "Nicht bestanden"),
+      ok === undefined ? "" : el("p", {class: "leise"}, "Regel: in 4 der 5 Bereiche mindestens 50 %, im fünften mindestens 30 %. Quelle: Prüfungsablauf aus dem Kurs, Stand 07/2011."),
+      el("p", {class: "leise"}, "Jede Frage zählt hier einen Punkt. In der echten Prüfung sind die Punkte je Aufgabe verschieden.")),
+    el("div", {class: "karte"}, el("table", {}, ...[..."ABCDE"].flatMap(b => [
+      zeile(el("strong", {}, "Bereich " + b), fragen.filter(f => GEBIETE[gebiet(f)][0] === b)),
+      ...GEBIETE.map((g, i) => g[0] === b ? zeile(g[1], fragen.filter(f => gebiet(f) === i)) : "")]))),
+    ...fragen.map((f, i) => stimmt(f) ? "" : el("details", {class: "karte"},
+      el("summary", {}, `Frage ${i + 1}: ${antworten[f.id] ? "falsch" : "nicht beantwortet"}`),
+      el("div", {html: f.frage}),
+      el("p", {}, `Deine Antwort: ${(antworten[f.id] || []).slice().sort().join(", ") || "keine"}`),
+      ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))),
+      el("div", {html: f.erklaerung}), nachlesen(f))),
+    el("button", {class: "haupt", onclick: start}, "Zur Übersicht"));
 }
 
-function beginne(fragen) { runde = {fragen, i: 0, falsch: []}; frage(); }
+// Mündliche Prüfung: Fälle vorbereiten, speichern, als PDF ausgeben.
+const FELDER = [
+  ["kunde", "Namen und eigene Angaben (frei erfunden)"], ["einstieg", "Begrüßung und Vorstellung"],
+  ["fragen", "Fragen an den Kunden (Analyse)"], ["bedarf", "Bedarf und Lücken, mit Zahlen"],
+  ["prio", "Prioritäten (höchstens 2–3 Themen)"], ["loesung", "Lösungsvorschlag"],
+  ["nutzen", "Nutzen und Vorteile für diesen Kunden"], ["einwand", "Mögliche Einwände und deine Antworten"],
+  ["schluss", "Abschluss und Verabschiedung"]];
+let laden_downloads = null, sparUhr = null;
+const vorb = nr => stand.m?.[nr] || {v: {}};
+const fallStatus = nr => vorb(nr).fertig ? "fertig" : Object.values(vorb(nr).v).some(x => x.trim()) ? "angefangen" : "offen";
+function merkeFall(nr, aenderung) {
+  const e = vorb(nr);
+  (stand.m ||= {})[nr] = {...e, ...aenderung, v: {...e.v, ...aenderung.v}, t: Date.now()};
+  lokalSichern(); clearTimeout(sparUhr); sparUhr = setTimeout(sichern, 1500);
+}
+const faelleListe = () => zuReiter("muendlich");
+const nachschlagen = () => [
+  el("details", {class: "karte"}, el("summary", {}, "Ablaufplan (aus deiner Kursunterlage)"), ...MUENDLICH.ablauf.map(z => el("p", {}, z))),
+  el("details", {class: "karte"}, el("summary", {}, "Nutzen und Vorteile (aus deiner Kursunterlage, nicht geprüft)"),
+    ...MUENDLICH.nutzen.flatMap(n => [el("p", {}, el("strong", {}, n.titel)), ...n.zeilen.map(z => el("p", {}, z))]))];
+function fallSeite(f) {
+  const meldung = el("p", {class: "leise", role: "status"}), wachse = a => { a.style.height = "auto"; a.style.height = a.scrollHeight + 2 + "px"; };
+  const felder = FELDER.map(([k, name]) => el("label", {class: "feld"}, name,
+    el("textarea", {rows: 3, "data-feld": k, oninput: e => { merkeFall(f.nr, {v: {[k]: e.target.value}}); wachse(e.target); }})));
+  zeige(el("div", {class: "kopf"}, el("strong", {}, `Fall ${f.nr} von ${MUENDLICH.faelle.length}`), el("button", {onclick: () => { sichern(); faelleListe(); }}, "Zurück")),
+    el("div", {class: "karte"}, el("strong", {}, f.titel), el("p", {}, f.lage), ...f.angaben.map(z => el("div", {}, z)),
+      el("p", {}, el("strong", {}, "Im Bestand")), ...f.bestand.map(z => el("div", {}, z)), el("p", {class: "leise"}, f.hinweis)),
+    ...felder,
+    el("div", {class: "punkt"}, el("label", {}, el("input", {type: "checkbox", checked: !!vorb(f.nr).fertig,
+      onchange: e => merkeFall(f.nr, {fertig: e.target.checked})}), el("span", {}, "Diesen Fall als fertig markieren"))),
+    el("button", {class: "haupt", onclick: () => alsPdf([f], `34d-Fall-${f.nr}.pdf`, meldung)}, "Als PDF speichern"), meldung,
+    ...nachschlagen());
+  for (const a of document.querySelectorAll("textarea[data-feld]")) { a.value = vorb(f.nr).v[a.dataset.feld] || ""; wachse(a); }
+}
+// Kleiner PDF-Erzeuger: A4, Schrift Helvetica, nur Text.
+function pdfBytes(faelle) {
+  const sonder = {"€": 128, "‚": 130, "„": 132, "…": 133, "‘": 145, "’": 146, "“": 147, "”": 148, "•": 149, "–": 150, "—": 151};
+  const winansi = s => [...s.replace(/→|⇒/g, "->").replace(/\t/g, "  ")].map(c => sonder[c] ?? (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63));
+  const messen = document.createElement("canvas").getContext("2d"), seiten = [];
+  let y = 0, inhalt;
+  const zeile = (text, fett, groesse, abstand = 0) => {
+    y -= groesse * 1.35 + abstand;
+    if (y < 50) { seiten.push(inhalt = []); y = 800 - groesse; }
+    const esc = String.fromCharCode(...winansi(text)).replace(/[\\()]/g, "\\$&");
+    inhalt.push(`BT /F${fett ? 2 : 1} ${groesse} Tf 50 ${y.toFixed(1)} Td (${esc}) Tj ET`);
+  };
+  const absatz = (text, fett = false, groesse = 11, abstand = 0) => {
+    messen.font = `${fett ? "bold " : ""}${groesse}px Helvetica, Arial, sans-serif`;
+    const passt = s => messen.measureText(s).width <= 480;
+    for (const roh of String(text).split("\n")) {
+      let z = "";
+      for (let wort of roh.split(" ")) {
+        if (passt(z ? z + " " + wort : wort)) { z = z ? z + " " + wort : wort; continue; }
+        if (z) { zeile(z, fett, groesse, abstand); abstand = 0; }
+        while (!passt(wort)) { let n = 1; while (passt(wort.slice(0, n + 1))) n++; zeile(wort.slice(0, n), fett, groesse, abstand); abstand = 0; wort = wort.slice(n); }
+        z = wort;
+      }
+      zeile(z, fett, groesse, abstand); abstand = 0;
+    }
+  };
+  for (const f of faelle) {
+    seiten.push(inhalt = []); y = 815;
+    absatz(`Fall ${f.nr}: ${f.titel}`, true, 16);
+    absatz("Mündliche Prüfung § 34d, Wahlbereich Vorsorge", false, 9);
+    absatz(f.lage, false, 11, 8);
+    f.angaben.forEach(z => absatz(z));
+    absatz("Im Bestand", true, 11, 8); f.bestand.forEach(z => absatz(z));
+    absatz(f.hinweis, false, 9, 6);
+    for (const [k, name] of FELDER) {
+      absatz(name, true, 12, 14);
+      const t = (vorb(f.nr).v[k] || "").trim();
+      if (t) absatz(t); else y -= 36;                 // leerer Platz zum Ausfüllen von Hand
+    }
+  }
+  const n = seiten.length, obj = ["<< /Type /Catalog /Pages 2 0 R >>",
+    `<< /Type /Pages /Count ${n} /Kids [${seiten.map((_, i) => `${5 + 2 * i} 0 R`).join(" ")}] >>`,
+    ...["Helvetica", "Helvetica-Bold"].map(f => `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`)];
+  seiten.forEach((s, i) => {
+    const strom = s.join("\n");
+    obj.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`,
+      `<< /Length ${strom.length} >>\nstream\n${strom}\nendstream`);
+  });
+  let pdf = "%PDF-1.4\n";                              // jedes Zeichen ist genau ein Byte
+  const stellen = obj.map((o, i) => { const s = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return s; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${stellen.map(s => String(s).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size ${obj.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Uint8Array.from(pdf, c => c.charCodeAt(0));
+}
+async function gibDatei(name, daten) {
+  if (window.claude?.use) {
+    laden_downloads ||= await window.claude.use("downloads");
+    if (!laden_downloads) throw {code: "unavailable"};
+    await laden_downloads.save({filename: name, data: daten});
+  } else {
+    const a = el("a", {href: URL.createObjectURL(daten), download: name});
+    document.body.append(a); a.click(); a.remove();
+  }
+}
+async function alsPdf(faelle, name, meldung) {
+  meldung.textContent = "PDF wird erstellt …";
+  try {
+    const daten = new Blob([pdfBytes(faelle)], {type: "application/pdf"});
+    await gibDatei(name, daten);
+    meldung.textContent = "Gespeichert: " + name;
+  } catch (e) {
+    meldung.textContent = e?.code === "declined" ? "Nicht gespeichert (abgebrochen)." :
+      `Speichern hat hier nicht geklappt (${e?.code || e?.message || "unbekannt"}). Öffne die App im Browser (Safari) und versuche es dort.`;
+  }
+}
+
+// Links zu den Paragrafen auf „Gesetze im Internet“. Ohne genanntes Gesetz gibt es keinen Link (nicht raten).
+const GESETZE = {VVG: "vvg_2008", "VVG-InfoV": "vvg-infov", VersVermV: "versvermv_2018", VAG: "vag_2016", EStG: "estg", ErbStG: "erbstg_1974",
+  BGB: "bgb", HGB: "hgb", StGB: "stgb", ZPO: "zpo", AGG: "agg", GewO: "gewo", WEG: "woeigg", StVG: "stvg", PflVG: "pflvg", KfzPflVV: "kfzpflvv",
+  BetrAVG: "betravg", AltZertG: "altzertg", LPartG: "lpartg", "SGB I": "sgb_1", "SGB III": "sgb_3", "SGB IV": "sgb_4", "SGB V": "sgb_5",
+  "SGB VI": "sgb_6", "SGB VII": "sgb_7", "SGB IX": "sgb_9_2018", "SGB X": "sgb_10", "SGB XI": "sgb_11", "SGB XII": "sgb_12", ArbGG: "arbgg", WHG: "whg_2009", UmweltHG: "umwelthg"};
+const NAMEN = [[/Sozialgesetzbuch(?:es)?/g, "SGB"], [/Versicherungsvertragsgesetz(?:es)?/g, "VVG"], [/Gewerbeordnung/g, "GewO"],
+  [/Einkommensteuergesetz(?:es)?/g, "EStG"], [/Bürgerliche[nms]? Gesetzbuch(?:es)?/g, "BGB"], [/Arbeitsgerichtsgesetz(?:es)?/g, "ArbGG"],
+  [/Betriebsrentengesetz(?:es)?/g, "BetrAVG"], [/Pflichtversicherungsgesetz(?:es)?/g, "PflVG"], [/Straßenverkehrsgesetz(?:es)?/g, "StVG"],
+  [/Wasserhaushaltsgesetz(?:es)?/g, "WHG"], [/Altersvorsorgeverträge-Zertifizierungsgesetz(?:es)?/g, "AltZertG"]];
+const ZUSATZ = String.raw`(?:\s*(?:Abs\.|Absatz|Satz|S\.|Nr\.|Ziff\.|Buchst\.|Halbsatz|Alt\.)\s*(?:\d+[a-z]?|[a-z]\b))*(?:\s*ff?\.)?`;
+const LISTE = String.raw`(§§?)\s*(\d+[a-z]?${ZUSATZ}(?:\s*(?:,|und|u\.|sowie|bis|-|–|\/)\s*(?:§\s*)?\d+[a-z]?${ZUSATZ})*)`;
+const NAME = `(${Object.keys(GESETZE).sort((a, b) => b.length - a.length).join("|")})(?![A-Za-zÄÖÜäöü-])`;
+const DANACH = new RegExp(String.raw`${LISTE}\s*(?:des |der )?${NAME}`, "g");      // § 7 VVG
+const DAVOR = new RegExp(String.raw`(?<![A-Za-zÄÖÜäöü-])${NAME}\s+${LISTE}`, "g"); // VVG § 7
+function paragrafen(html) {
+  let text = html.replace(/<[^>]*>|&nbsp;/g, " ");
+  for (const [muster, kurz] of NAMEN) text = text.replace(muster, kurz);
+  const treffer = new Map();
+  const merke = (zeichen, liste, gesetz) => {
+    let mitZusatz = false;
+    liste.split(/\s*(?:,|und|u\.|sowie|bis|-|–|\/)\s*/).forEach((teil, i) => {
+      const nr = teil.match(/^(?:§\s*)?(\d+[a-z]?)/)?.[1];
+      // Bei „§ 19 Abs. 1, 2“ ist die 2 ein Absatz, kein Paragraf.
+      const paragraf = nr && (i === 0 || teil.startsWith("§") || (zeichen === "§§" && !(mitZusatz && parseInt(nr, 10) <= 6)));
+      mitZusatz ||= /[A-Za-z]\./.test(teil) || /Satz|Halbsatz|Absatz/.test(teil);
+      if (paragraf) treffer.set(`§ ${nr} ${gesetz}`, `https://www.gesetze-im-internet.de/${GESETZE[gesetz]}/__${nr}.html`);
+    });
+  };
+  // Erst „§ … Gesetz“, dann aus dem Rest „Gesetz § …“.
+  text = text.replace(DANACH, (_, zeichen, liste, gesetz) => (merke(zeichen, liste, gesetz), " ; "));
+  for (const [, gesetz, zeichen, liste] of text.matchAll(DAVOR)) merke(zeichen, liste, gesetz);
+  return [...treffer];
+}
+const paragrafUrl = (nr, gesetz) => `https://www.gesetze-im-internet.de/${GESETZE[gesetz]}/__${nr}.html`;
+function nachlesen(f) {
+  const liste = paragrafen(f.erklaerung);
+  for (const [nr, gesetz] of VERMUTET[f.id] || [])
+    if (!liste.some(([name]) => name === `§ ${nr} ${gesetz}`)) liste.push([`§ ${nr} ${gesetz}`, paragrafUrl(nr, gesetz), true]);
+  return !liste.length ? "" : el("p", {class: "quellen"}, el("strong", {}, "Selbst nachlesen: "),
+    ...liste.map(([name, url, vermutet]) => el("a", {href: url, target: "_blank", rel: "noopener"}, `${name} ↗${vermutet ? " (Gesetz vermutet)" : ""}`)));
+}
+
+// Details zur Auswertung: Lernstand je Bereich, Fachgebiet und Modul (immer über alle Fragen).
+const prozent = (r, n) => `${r} von ${n} (${Math.round(100 * r / n)} %)`;
+function standBlock(name, liste, fett) {
+  const k = liste.filter(f => status(f) === "gekonnt").length, w = liste.filter(f => status(f) === "wiederholen").length;
+  return el("div", {}, el("div", {}, el(fett ? "strong" : "span", {}, name)),
+    el("div", {class: "balken", "aria-hidden": "true"}, el("span", {style: `width:${100 * k / liste.length}%`}), el("span", {style: `width:${100 * w / liste.length}%`})),
+    el("div", {class: "leise"}, `${k + w} von ${liste.length} bearbeitet · ${k} gekonnt · ${w} wiederholen`));
+}
+const ueben = liste => el("button", {onclick: () => beginne(ziehe(Math.min(Math.max(anzahl, 1), liste.length), liste))},
+  `Das üben (${Math.min(Math.max(anzahl, 1), liste.length)} Fragen)`);
+function fachgebiet(name, liste) {
+  const module = [...new Set(liste.map(f => f.stapel))].sort((a, b) => a.localeCompare(b, "de", {numeric: true}));
+  return el("div", {class: "gebiet"}, standBlock(name, liste), ueben(liste),
+    el("details", {}, el("summary", {}, "Module anzeigen"), ...module.map(m => {
+      const teil = liste.filter(f => f.stapel === m);
+      return el("div", {class: "gebiet"}, standBlock(m, teil), ueben(teil));
+    })));
+}
+function pruefungsListe() {
+  const alle = Object.entries(stand.p || {}).sort((a, b) => b[0] - a[0]);
+  if (!alle.length) return "";
+  return el("div", {class: "karte"}, el("strong", {}, "Prüfungen und Simulationen"), ...alle.slice(0, 20).map(([t, e]) => {
+    const kopf = `${new Date(+t).toLocaleDateString("de-DE")}, ${e.k || "Simulation"}: ${prozent(e.r, e.n)}${e.ok === undefined ? "" : e.ok ? ", bestanden" : ", nicht bestanden"}`;
+    if (!e.g) return el("div", {class: "gebiet"}, el("div", {}, kopf), el("div", {class: "leise"}, "Aufteilung damals noch nicht gespeichert."));
+    const summe = idx => idx.reduce((a, i) => [a[0] + (e.g[i]?.[0] || 0), a[1] + (e.g[i]?.[1] || 0)], [0, 0]);
+    const reihe = (name, [r, n]) => n ? el("tr", {}, el("td", {}, name), el("td", {}, prozent(r, n))) : "";
+    return el("details", {class: "gebiet"}, el("summary", {}, kopf), el("table", {}, ...[..."ABCDE"].flatMap(b => {
+      const idx = GEBIETE.map((g, i) => i).filter(i => GEBIETE[i][0] === b);
+      return [reihe(el("strong", {}, "Bereich " + b), summe(idx)), ...idx.map(i => reihe(GEBIETE[i][1], summe([i])))];
+    })));
+  }));
+}
+function details() {
+  const von = i => FRAGEN.filter(f => gebiet(f) === i), rest = von(-1);
+  zeige(el("div", {class: "kopf"}, el("strong", {}, "Details zur Auswertung"), el("button", {onclick: start}, "Zurück")),
+    el("p", {class: "leise"}, "Grün: gekonnt. Rot: wiederholen. Grau: noch neu. Gezählt werden alle Fragen, auch abgewählte Themen."),
+    ...[..."ABCDE"].map(b => {
+      const liste = FRAGEN.filter(f => GEBIETE[gebiet(f)]?.[0] === b);
+      return !liste.length ? "" : el("div", {class: "karte"}, standBlock("Bereich " + b, liste, true),
+        ...GEBIETE.map((g, i) => g[0] === b && von(i).length ? fachgebiet(g[1], von(i)) : ""));
+    }),
+    rest.length ? el("div", {class: "karte"}, fachgebiet("Ohne Fachgebiet", rest)) : "",
+    pruefungsListe());
+  scrollTo(0, 0);
+}
+
+// Startseite mit vier Reitern: Lernen, Prüfung, Mündlich, Mehr.
+let reiter = "lernen", gezeigt = "";
+const zuReiter = r => { reiter = r; start(); };
+const kachel = (bild, titel, unter, klick) => el("button", {class: "kachel", onclick: klick},
+  el("span", {class: "bild", "aria-hidden": "true", style: "background:" + bild[1], html: symbol(SYMBOL[bild[0]])}), el("strong", {}, titel), el("span", {class: "leise"}, unter));
+const zeile = (titel, unter, klick) => el("button", {class: "liste", onclick: klick}, el("span", {}, titel), el("span", {class: "leise"}, unter));
+function unterseite(titel, ...teile) {
+  zeige(el("div", {class: "kopf"}, el("strong", {}, titel), el("button", {onclick: start}, "Zurück")), ...teile);
+}
+function themenSeite() {
+  const y = scrollY, stapel = [...new Set(FRAGEN.map(f => f.stapel))];
+  unterseite("Themen", el("div", {class: "karte"},
+    el("div", {class: "reihe"},
+      el("button", {onclick: () => { stapelAus.clear(); themenSeite(); }}, "Alle"),
+      el("button", {onclick: () => { stapelAus = new Set(stapel); themenSeite(); }}, "Keine")), ...stapel.map(s =>
+    el("label", {class: "stapel"}, el("input", {type: "checkbox", checked: !stapelAus.has(s),
+      onchange: e => { e.target.checked ? stapelAus.delete(s) : stapelAus.add(s); themenSeite(); }}), s))));
+  scrollTo(0, y);
+}
+function lernReiter() {
+  const pool = auswahlPool();
+  const zahl = s => pool.filter(f => status(f) === s).length;
+  const themen = new Set(FRAGEN.map(f => f.stapel)).size;
+  const n = Math.min(Math.max(anzahl, 1), pool.length);
+  const anteil = pool.length ? Math.round(100 * (pool.length - zahl("neu")) / pool.length) : 0;
+  const eingabe = el("input", {type: "number", min: 1, max: pool.length || 1, value: [10, 20, 30, 50].includes(anzahl) ? "" : anzahl, placeholder: "Zahl", inputmode: "numeric", "aria-label": "Eigene Anzahl",
+    onchange: e => { anzahl = parseInt(e.target.value, 10) || 20; start(); }});
+  return [
+    el("h1", {}, "34d Prüfungstrainer"),
+    el("div", {class: "held"},
+      el("div", {class: "oben"}, el("div", {}, el("strong", {}, "Dein Lernstand"), el("div", {}, `${pool.length - zahl("neu")} von ${pool.length} Fragen bearbeitet`)),
+        el("div", {class: "ring", style: `background:conic-gradient(var(--akzent) 0 ${anteil}%,var(--fill) 0)`}, el("b", {}, anteil + " %"))),
+      el("div", {class: "zahlen"}, ...[["wiederholen", "Wiederholen"], ["gekonnt", "Gekonnt"]]
+        .map(([k, t]) => el("div", {}, el("b", {}, String(zahl(k))), t))),
+      el("div", {class: "wahl", role: "group", "aria-label": "Wie viele Fragen?"}, ...[10, 20, 30, 50].map(z =>
+        el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
+      el("button", {class: "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, `▶ ${n} Fragen starten`),
+      anzahl > pool.length ? el("p", {}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
+    gemerkteProbe() ? el("button", {class: "liste", onclick: () => { probe = gemerkteProbe(); simFrage(); }}, "Laufende Prüfung fortsetzen") : "",
+    meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
+    listenKarte(),
+    el("div", {class: "kacheln"},
+      kachel(["plus", "#ff375f"], "Dokumente hochladen", "", () => eigeneSeite()),
+      themen > 1 ? kachel(["liste", "#34c759"], "Themen auswählen", `${themen - stapelAus.size} von ${themen}`, themenSeite) : "",
+      kachel(["werte", "#5856d6"], "Auswertung", "", details))];
+}
+function pruefungReiter() {
+  const sim = simKarte();
+  if (sim) sim.id = "sim";
+  return [el("h1", {}, "Prüfung"), klausurKarte(), sim || (KLAUSUREN.length ? "" : el("p", {}, "Dafür fehlen noch passende Fragen."))];
+}
+function muendlichReiter() {
+  const meldet = el("p", {class: "leise", role: "status"});
+  return [el("h1", {}, "Mündlich"),
+    el("p", {class: "leise"}, `${MUENDLICH.faelle.length} Fälle, Wahlbereich Vorsorge. ${MUENDLICH.faelle.filter(f => fallStatus(f.nr) === "fertig").length} fertig.`),
+    el("div", {class: "karte"}, ...MUENDLICH.faelle.map(f => el("button", {class: "liste", onclick: () => fallSeite(f)},
+      el("span", {}, `${f.nr}. ${f.titel}`), el("span", {class: "leise"}, fallStatus(f.nr))))),
+    el("button", {onclick: () => alsPdf(MUENDLICH.faelle, "34d-alle-12-Faelle.pdf", meldet)}, "Alle 12 Fälle als PDF speichern"), meldet,
+    ...nachschlagen()];
+}
+// Sicherung: Lernstand, Fall-Notizen, Haken, Prüfungsergebnisse und eigene Fragen als eine Datei.
+const eigeneFragen = () => TEILEN ? FRAGEN : saetze.flatMap(x => x.fragen);
+async function sicherungSpeichern(meldet) {
+  const name = `34d-sicherung-${new Date().toLocaleDateString("sv-SE")}.json`;
+  meldet.textContent = "Sicherung wird erstellt …";
+  try {
+    await gibDatei(name, new Blob([JSON.stringify({art: "34d-sicherung", t: Date.now(), stand, fragen: eigeneFragen()})], {type: "application/json"}));
+    meldet.textContent = "Gespeichert: " + name;
+  } catch (e) { meldet.textContent = e?.code === "declined" ? "Nicht gespeichert (abgebrochen)." : "Speichern hat hier nicht geklappt. Öffne die App im Browser (Safari) und versuche es dort."; }
+}
+const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+// Die Datei kann von irgendwoher kommen: nur prüfbare Werte übernehmen, Texte wie beim Import entschärfen.
+function liesSicherung(text) {
+  const d = JSON.parse(text);
+  if (d?.art !== "34d-sicherung") throw new Error("keine Sicherung");
+  const nimm = (quelle, gut) => Object.fromEntries(Object.entries(obj(quelle)).filter(([k, e]) => k !== "__proto__" && gut(obj(e))));
+  const zahlen = (...w) => w.every(Number.isFinite), von = obj(d.stand);
+  const fragen = (Array.isArray(d.fragen) ? d.fragen : []).filter(f => typeof f?.id === "string" && typeof f.frage === "string" && typeof f.stapel === "string"
+    && Array.isArray(f.optionen) && f.optionen.every(o => /^[A-H]$/.test(o?.[0]) && typeof o[1] === "string")
+    && Array.isArray(f.richtig) && f.richtig.every(b => /^[A-H]$/.test(b)))
+    .map(f => ({id: f.id, stapel: sauber(f.stapel), frage: sauber(f.frage), optionen: f.optionen.map(([b, t]) => [b, sauber(t)]), richtig: f.richtig, erklaerung: sauber(String(f.erklaerung || ""))}));
+  return {t: Number(d.t) || 0, fragen, stand: {
+    q: nimm(von.q, e => zahlen(e.f, e.s, e.t)),
+    h: nimm(von.h, e => zahlen(e.t)),
+    p: nimm(von.p, e => zahlen(e.r, e.n) && (e.g === undefined || typeof e.g === "object")),
+    m: nimm(von.m, e => zahlen(e.t) && Object.values(obj(e.v)).every(v => typeof v === "string"))}};
+}
+// Was in der Sicherung steht, gilt; was nur in der App ist, bleibt. Geänderte Einträge bekommen die Zeit von jetzt,
+// damit sie sich auch gegen den Stand im Konto durchsetzen.
+async function sicherungEinspielen(x) {
+  const jetzt = Date.now();
+  for (const teil of ["q", "h", "m"]) for (const [id, e] of Object.entries(x.stand[teil])) {
+    const hier = stand[teil]?.[id];
+    if (hier && JSON.stringify(hier) === JSON.stringify(e)) continue;
+    (stand[teil] ||= {})[id] = hier || (teil === "q" && e.t <= (stand.reset || 0)) ? {...e, t: jetzt} : e;
+  }
+  stand.p = {...stand.p, ...x.stand.p};
+  await sichern();
+  const da = new Set([...(TEILEN ? [] : BASIS), ...eigeneFragen()].map(f => f.id));
+  const neu = x.fragen.filter(f => !da.has(f.id) && da.add(f.id));
+  if (neu.length && TEILEN) { FRAGEN = [...FRAGEN, ...neu]; await lager("readwrite", s => s.put(FRAGEN, FKEY)); }
+  else if (neu.length) {
+    for (let i = 0; i < neu.length; i += 100) {
+      const satz = {id: `${jetzt}-${i / 100}`, name: `Aus Sicherung vom ${new Date(x.t).toLocaleDateString("de-DE")}`, fragen: neu.slice(i, i + 100), offen: true};
+      saetze.push(satz); await hochladen(satz);
+    }
+    mitEigenen(); await merkeSaetze();
+  }
+}
+function sicherungKarte() {
+  const meldet = el("p", {class: "leise", role: "status"}), frage = el("div", {});
+  return el("div", {class: "karte"}, el("strong", {}, "Sicherung"),
+    el("p", {class: "leise"}, "Lernstand, Fall-Notizen, Haken, Ergebnisse und eigene Fragen als Datei."),
+    el("button", {class: "voll", onclick: () => sicherungSpeichern(meldet)}, "Sicherung speichern"),
+    el("label", {class: "laden"}, "Sicherung laden", el("input", {type: "file", hidden: true, accept: ".json,application/json", onchange: async e => {
+      const datei = e.target.files[0]; e.target.value = ""; frage.replaceChildren(); meldet.textContent = "";
+      let x;
+      try { x = liesSicherung(await datei.text()); } catch { meldet.textContent = "Das ist keine Sicherung dieser App."; return; }
+      frage.replaceChildren(el("p", {}, `Sicherung vom ${new Date(x.t).toLocaleDateString("de-DE")}: ${Object.keys(x.stand.q).length} beantwortete Fragen, ${Object.keys(x.stand.m).length} Fälle, ${x.fragen.length} eigene Fragen. Bei Unterschieden gilt die Sicherung.`),
+        el("button", {class: "haupt", onclick: async b => { b.target.disabled = true; await sicherungEinspielen(x); frage.replaceChildren(); meldet.textContent = "Sicherung geladen."; }}, "Wiederherstellen"));
+    }})), frage, meldet);
+}
+function mehrReiter() {
+  const zuruecksetzen = el("button", {class: "rot", onclick: e => {
+    if (e.target.dataset.sicher) { stand = {reset: Date.now(), q: {}, h: stand.h, m: stand.m}; sichern(); start(); }
+    else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich alles löschen? Nochmal tippen"; }
+  }}, "Lernstand zurücksetzen");
+  return [el("h1", {}, "Mehr"),
+    sicherungKarte(),
+    TEILEN ? ladeKarte() : "",
+    el("p", {class: "leise"}, ort), zuruecksetzen];
+}
+// Kurze Anleitung in der App. Bei geänderten Knöpfen hier mit nachziehen.
+function hilfeReiter() {
+  const thema = (titel, punkte, ...mehr) => el("details", {class: "gebiet"}, el("summary", {}, el("strong", {}, titel)),
+    el("ol", {}, ...punkte.filter(Boolean).map(p => el("li", {}, p))), ...mehr);
+  const meldet = el("p", {class: "leise", role: "status"});
+  return [el("h1", {}, "Hilfe"), el("p", {class: "leise"}, "Tippe auf ein Thema."), el("div", {class: "karte"},
+    thema("Üben", ["Unter „Lernen“ die Anzahl wählen: 10, 20, 30, 50 oder eine eigene Zahl.", "„Fragen starten“ antippen und antworten.",
+      "Nach jeder Antwort kommt die Erklärung.", "Falsch beantwortete Fragen kommen öfter wieder, richtige seltener.", "Mit „Themen auswählen“ übst du nur bestimmte Gebiete."]),
+    thema("Prüfung üben", [KLAUSUREN.length ? `Unter „Prüfung“ eine Klausur wählen, mit ${PRUEFUNG_MIN} Minuten oder ohne Zeit.` : "",
+      "Die Prüfungssimulation mischt Fragen aus allen Gebieten.", "Die Auswertung kommt erst am Ende.",
+      "Bestanden-Regel in der App: 4 von 5 Bereichen mindestens 50 %, jeder mindestens 30 %. Bitte im Kurs bestätigen lassen."]),
+    MUENDLICH ? thema("Mündliche Prüfung", ["Unten auf „Mündlich“ tippen.", "Fall öffnen und Felder ausfüllen. Das wird automatisch gespeichert.",
+      "Fertige Fälle markieren.", "„Als PDF speichern“ zum Ausdrucken."]) : "",
+    thema("Dokumente hochladen", ["„Prompt kopieren“ (Knopf unten).", "In Claude oder einer anderen KI dein PDF oder Foto anhängen, den Prompt einfügen und absenden.",
+      "Die Datei fragen.txt, die die KI erstellt, auf deinem Gerät sichern.", "Unter „Lernen“ auf „Dokumente hochladen“ tippen, dann „Datei von der KI laden“.",
+      "Vorschau mit dem Original vergleichen und „übernehmen“.", "Ohne Datei: den Text der KI unter „Keine Datei? Text einfügen“ einsetzen.",
+      "Rechenaufgaben ohne Antwortauswahl gehen nicht."],
+      el("div", {class: "reihe"}, el("button", {onclick: async () => {
+        try { await navigator.clipboard.writeText(PROMPT); meldet.textContent = "Prompt kopiert."; }
+        catch { meldet.textContent = "Kopieren ging nicht. Öffne „Dokumente hochladen“ und dort „Prompt ansehen“."; }
+      }}, "Prompt kopieren"), el("button", {onclick: () => eigeneSeite()}, "Dokumente hochladen")), meldet),
+    thema("Sicherung", ["Unter „Mehr“ auf „Sicherung speichern“ tippen.", "Die Datei in „Dateien“ ablegen, am besten in iCloud oder Google Drive.",
+      "Zurückholen: „Sicherung laden“, Datei wählen, „Wiederherstellen“.", "Gesichert werden Lernstand, Fall-Notizen, Haken, Ergebnisse und eigene Fragen."]),
+    thema("Speichern und zweites Gerät", TEILEN ? ["Deine Fragen liegen auf diesem Gerät.", "Für ein zweites Gerät: Sicherung speichern und dort laden."]
+      : ["Am iPhone und iPad mit demselben Claude-Konto anmelden, dann ist der Lernstand auf beiden.", "Unter „Mehr“ steht unten, wo gespeichert wird."]),
+    thema("Wenn etwas nicht klappt", ["Seite neu laden.", "Speichern einer Datei klappt nicht: die App in Safari öffnen.",
+      "Fragen werden nicht erkannt: den Prompt neu kopieren. Jede Frage braucht FRAGE:, Antworten ab A) und RICHTIG:.",
+      "Ein Fehler in einer Frage oder Erklärung? Die Inhalte sind nicht fachlich geprüft, im Zweifel im Gesetz oder Kurs nachsehen."]))];
+}
+const symbol = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const SYMBOL = {
+  lernen: '<path d="M12 7c-2-2-5-2.5-9-2v13c4-.5 7 0 9 2 2-2 5-2.5 9-2V5c-4-.5-7 0-9 2zM12 7v13"/>',
+  pruefung: '<path d="M9 4H6v17h12V4h-3M9 3h6v3H9zM9 12l2 2 4-4"/>',
+  muendlich: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
+  mehr: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  hilfe: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 16.8v.2"/>',
+  uhr: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+  liste: '<path d="M10 6h10M10 12h10M10 18h10M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+  werte: '<path d="M5 20v-8M12 20V4M19 20v-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'};
+const REITER = [["lernen", "Lernen", lernReiter], ["pruefung", "Prüfung", pruefungReiter],
+  ["muendlich", "Mündlich", muendlichReiter], ["mehr", "Mehr", mehrReiter], ["hilfe", "Hilfe", hilfeReiter]].filter(r => r[0] !== "muendlich" || MUENDLICH);
+function start() {
+  clearInterval(uhr);
+  if (TEILEN && !FRAGEN.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte(), eigeneKarte());
+  // Wird nur derselbe Reiter neu gezeichnet, bleibt die Scrollposition.
+  const y = gezeigt === reiter && app.querySelector("nav.leiste") ? scrollY : 0;
+  gezeigt = reiter;
+  zeige(...REITER.find(r => r[0] === reiter)[2](), el("div", {class: "abstand"}),
+    el("nav", {class: "leiste", "aria-label": "Bereiche"}, ...REITER.map(([id, name]) =>
+      el("button", {"aria-current": reiter === id ? "page" : false, onclick: () => zuReiter(id)}, el("span", {html: symbol(SYMBOL[id])}), name))));
+  scrollTo(0, y);
+}
+
+// Konfetti vom angetippten Punkt aus. Ohne Bewegung, wenn das Gerät „Bewegung reduzieren“ verlangt.
+function konfetti(ziel, menge = 36) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = ziel?.getBoundingClientRect(), x = r ? r.left + r.width / 2 : innerWidth / 2, y = r ? r.top + r.height / 2 : innerHeight / 3;
+  const farben = ["#34c759", "#0a84ff", "#ffcc00", "#ff375f", "#af52de", "#ff9500"];
+  for (let i = 0; i < menge; i++) {
+    const s = el("i", {class: "konfetti", "aria-hidden": "true", style: `left:${x}px;top:${y}px;background:${farben[i % farben.length]}`});
+    document.body.append(s);
+    const w = Math.random() * 2 * Math.PI, weit = 60 + Math.random() * 170, dx = Math.cos(w) * weit, dy = Math.sin(w) * weit - 90;
+    s.animate([{transform: "translate(0,0) rotate(0)", opacity: 1},
+      {transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 540}deg)`, opacity: 1, offset: .55},
+      {transform: `translate(${dx * 1.2}px,${dy + 220}px) rotate(${Math.random() * 900}deg)`, opacity: 0}],
+      {duration: 900 + Math.random() * 700, easing: "cubic-bezier(.2,.7,.4,1)"}).onfinish = () => s.remove();
+  }
+}
+const HAKEN = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function beginne(fragen) { runde = {fragen, i: 0, falsch: [], serie: 0}; frage(); }
 
 function frage() {
   const f = runde.fragen[runde.i], wahl = new Set(), mehrfach = f.richtig.length > 1;
@@ -244,36 +1066,51 @@ function frage() {
     stand.q[f.id] = {f: e.f + (ok ? 0 : 1), s: ok ? e.s + 1 : 0, t: Date.now()};
     sichern();
     if (!ok) runde.falsch.push(f);
+    runde.serie = ok ? runde.serie + 1 : 0;
     knoepfe.forEach((k, i) => {
       const b = f.optionen[i][0], soll = f.richtig.includes(b), ist = wahl.has(b);
       k.disabled = true;
       if (soll) k.classList.add("gut"); else if (ist) k.classList.add("schlecht");
+      if (ist) k.classList.add(ok ? "treffer" : "daneben");
       const marke = soll ? (ist ? "✓ richtig" : "✓ wäre richtig") : ist ? "✗ falsch" : "";
       if (marke) k.append(el("span", {class: "marke"}, marke));
     });
     const weiter = el("button", {class: "haupt", onclick: () => { runde.i++; runde.i < runde.fragen.length ? frage() : ende(); }},
       runde.i + 1 < runde.fragen.length ? "Nächste Frage" : "Ergebnis ansehen");
-    const erkl = el("div", {class: "karte", role: "status"},
-      el("p", {class: "urteil", style: `color:var(--${ok ? "gut" : "schlecht"})`}, ok ? "Richtig!" : "Leider falsch"),
-      el("div", {html: f.erklaerung}));
+    const erkl = el("div", {class: "karte neu-da", role: "status"},
+      el("p", {class: "urteil mit", style: `color:var(--${ok ? "gut" : "schlecht"})`},
+        ok ? el("span", {class: "abzeichen", "aria-hidden": "true", html: HAKEN}) : "",
+        ok ? ["Richtig!", "Stark!", "Sehr gut!", "Volltreffer!"][(runde.serie - 1) % 4] : "Leider falsch",
+        runde.serie > 1 ? el("span", {class: "serie"}, `🔥 ${runde.serie} in Folge`) : ""),
+      el("div", {html: f.erklaerung}), nachlesen(f));
     pruefen.replaceWith(erkl, weiter);
+    if (ok) konfetti(knoepfe[f.optionen.findIndex(o => wahl.has(o[0]))], runde.serie % 5 ? 36 : 110);
     erkl.scrollIntoView({behavior: "smooth", block: "nearest"});
   };
   zeige(
     el("div", {class: "kopf"}, el("span", {class: "leise"}, `Frage ${runde.i + 1} von ${runde.fragen.length} · ${f.stapel}`),
       el("button", {onclick: start}, "Beenden")),
-    el("div", {class: "karte", html: f.frage}),
+    el("div", {class: "fortschritt"}, el("i", {style: `width:${100 * runde.i / runde.fragen.length}%`})),
+    el("div", {class: "karte neu-da", html: f.frage}),
     mehrfach ? el("p", {class: "leise"}, "Mehrere Antworten sind richtig.") : "",
     ...knoepfe, pruefen);
 }
 
 function ende() {
   const n = runde.fragen.length, falsch = runde.falsch, ok = n - falsch.length;
+  const prozent = Math.round(100 * ok / n), zahl = el("b", {}, prozent + " %"), ring = el("div", {class: "ring gross"}, zahl);
+  const male = w => { ring.style.background = `conic-gradient(var(--${prozent >= 50 ? "gut" : "schlecht"}) 0 ${w}%, var(--fill) 0)`; zahl.textContent = Math.round(w) + " %"; };
+  male(prozent);
   zeige(el("h1", {}, "Ergebnis"),
-    el("div", {class: "karte"}, el("p", {class: "urteil"}, `${ok} von ${n} richtig (${Math.round(100 * ok / n)} %)`),
+    el("div", {class: "karte neu-da"}, ring, el("p", {class: "urteil"}, `${ok} von ${n} richtig`),
       falsch.length ? "Falsche Fragen kommen jetzt häufiger dran, richtige seltener." : "Alles richtig."),
     ...(falsch.length ? [el("button", {class: "haupt", onclick: () => beginne(misch([...falsch]))}, `${falsch.length} falsche jetzt wiederholen`)] : []),
     el("div", {class: "reihe"}, el("button", {onclick: start}, "Zur Übersicht")));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const ab = performance.now(), lauf = t => { const a = Math.min((t - ab) / 900, 1); male(prozent * (1 - (1 - a) ** 3)); if (a < 1) requestAnimationFrame(lauf); };
+    male(0); requestAnimationFrame(lauf);
+  }
+  if (prozent >= 80) konfetti(ring, 120);
 }
 
 laden();
