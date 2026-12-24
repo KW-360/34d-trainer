@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>34d Prüfungstrainer</title>
+<meta name="apple-mobile-web-app-title" content="34d Trainer">
+<meta name="claude:search" content="Lern-App mit Multiple-Choice-Fragen zur 34d-Prüfung für Versicherungsvermittler. Man wählt die Anzahl der Fragen, kreuzt Antworten an und bekommt jede Lösung erklärt. Falsch beantwortete Fragen kommen wieder.">
+<style>
+:root{--bg:#f4f5f7;--karte:#fff;--text:#1b1f24;--leise:#5d6673;--rand:#d5d9e0;--akzent:#1f5fbf;--gut:#1e7a3c;--gutbg:#e3f4e8;--schlecht:#b3261e;--schlechtbg:#fbe7e5}
+@media (prefers-color-scheme:dark){:root{--bg:#121417;--karte:#1c1f24;--text:#eceef1;--leise:#a2abb8;--rand:#343a43;--akzent:#6ea8ff;--gut:#6fd08c;--gutbg:#17301f;--schlecht:#ff8a80;--schlechtbg:#3a1d1b}}
+:root[data-theme="light"]{--bg:#f4f5f7;--karte:#fff;--text:#1b1f24;--leise:#5d6673;--rand:#d5d9e0;--akzent:#1f5fbf;--gut:#1e7a3c;--gutbg:#e3f4e8;--schlecht:#b3261e;--schlechtbg:#fbe7e5}
+:root[data-theme="dark"]{--bg:#121417;--karte:#1c1f24;--text:#eceef1;--leise:#a2abb8;--rand:#343a43;--akzent:#6ea8ff;--gut:#6fd08c;--gutbg:#17301f;--schlecht:#ff8a80;--schlechtbg:#3a1d1b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:18px/1.5 -apple-system,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px max(32px,env(safe-area-inset-bottom))}
+h1{font-size:1.5rem;margin:0 0 16px}
+.karte{background:var(--karte);border:1px solid var(--rand);border-radius:14px;padding:18px;margin-bottom:14px}
+.leise{color:var(--leise);font-size:.9rem}
+.zahlen{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.zahlen b{display:block;font-size:1.8rem}
+button{font:inherit;color:inherit;background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:12px 18px;cursor:pointer;min-height:48px;touch-action:manipulation}
+button.haupt{background:var(--akzent);border-color:var(--akzent);color:var(--karte);font-weight:600;width:100%}
+button:disabled{opacity:.5;cursor:default}
+.reihe{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.reihe button[aria-pressed="true"]{border-color:var(--akzent);box-shadow:inset 0 0 0 2px var(--akzent)}
+input[type=number]{font:inherit;color:inherit;background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:10px;width:6.5em;min-height:48px}
+label.stapel{display:flex;gap:10px;align-items:center;padding:6px 0}
+label.stapel input{width:22px;height:22px}
+.option{display:flex;gap:12px;width:100%;text-align:left;margin-bottom:10px}
+.option strong{min-width:1.4em}
+.option[aria-checked="true"]{border-color:var(--akzent);box-shadow:inset 0 0 0 2px var(--akzent)}
+.option:disabled{opacity:1}
+.option.gut{background:var(--gutbg);border-color:var(--gut);box-shadow:inset 0 0 0 2px var(--gut)}
+.option.schlecht{background:var(--schlechtbg);border-color:var(--schlecht);box-shadow:inset 0 0 0 2px var(--schlecht)}
+.marke{margin-left:auto;white-space:nowrap;font-size:.85rem;font-weight:600}
+.urteil{font-size:1.2rem;font-weight:700;margin:0 0 8px}
+@media (max-width:520px){body{font-size:17px}.option{flex-wrap:wrap}.option>span:not(.marke){flex:1;min-width:0}.marke{width:100%;text-align:right}}
+label.laden{display:block;text-align:center;border:1px solid var(--akzent);color:var(--akzent);border-radius:12px;padding:12px;font-weight:600;cursor:pointer}
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<main id="app"><p>Lade Lernstand …</p></main>
+<script>
+let FRAGEN = [];
+const TEILEN = true;          // true: leere Version zum Weitergeben, Fragen werden selbst geladen
+const KEY = TEILEN ? "trainer34d-teilen" : "trainer34d";
+const FKEY = KEY + "-fragen";
+let meldung = "";
+if (TEILEN) try { FRAGEN = JSON.parse(localStorage.getItem(FKEY)) || []; } catch {}
+const app = document.getElementById("app");
+let stand = {reset: 0, q: {}};   // q[id] = {f: Fehler gesamt, s: richtig in Folge, t: Zeitpunkt}
+let cloud = null, speichert = false, nochmal = false, ort = "Nur auf diesem Gerät gespeichert.";
+let anzahl = 20, stapelAus = new Set(), runde = null;
+
+const el = (tag, attr = {}, ...kinder) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr)) {
+    if (k === "html") e.innerHTML = v;            // nur Inhalte aus dem eigenen Build
+    else if (k.startsWith("on")) e[k] = v;
+    else if (v !== false) e.setAttribute(k, v);
+  }
+  e.append(...kinder);
+  return e;
+};
+const zeige = (...teile) => { app.replaceChildren(...teile); window.scrollTo(0, 0); };
+const misch = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Zwei Stände zusammenführen: je Frage gewinnt der neuere Eintrag.
+function mische(a, b) {
+  const reset = Math.max(a.reset || 0, b.reset || 0), q = {};
+  for (const quelle of [a.q || {}, b.q || {}])
+    for (const [id, e] of Object.entries(quelle))
+      if (e.t > reset && (!q[id] || e.t > q[id].t)) q[id] = e;
+  return {reset, q};
+}
+function lokalSichern() { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch {} }
+async function sichern() {
+  lokalSichern();
+  if (!cloud) return;
+  if (speichert) { nochmal = true; return; }
+  speichert = true;
+  try {
+    do {
+      nochmal = false;
+      const snap = await cloud.get();
+      if (snap.exists) stand = mische(stand, JSON.parse(snap.data().json));
+      await cloud.set({json: JSON.stringify(stand)});
+    } while (nochmal);
+    ort = "Lernstand in deinem Konto gespeichert.";
+  } catch { ort = "Speichern im Konto fehlgeschlagen. Der Stand liegt auf diesem Gerät."; }
+  speichert = false;
+}
+async function laden() {
+  try { const s = localStorage.getItem(KEY); if (s) stand = mische(stand, JSON.parse(s)); } catch {}
+  const zuSpaet = new Promise((_, nein) => setTimeout(nein, 10000));
+  try {
+    await Promise.race([zuSpaet, (async () => {
+      if (!window.claude?.use) return;
+      const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+      if (!db || !user) return;
+      const doc = db.doc("data/users/" + await user.id() + "/lernstand");
+      const snap = await doc.get();
+      if (snap.exists) stand = mische(stand, JSON.parse(snap.data().json));
+      cloud = doc; ort = "Lernstand in deinem Konto gespeichert.";
+    })()]);
+  } catch {}
+  start();
+}
+
+// Einlesen der Anki-Tabellen (.tsv), gleiche Regeln wie in build.py.
+function felder(text) {
+  const zeilen = []; let zeile = [], feld = "", i = 0, inQ = false;
+  while (i < text.length) {
+    const c = text[i++];
+    if (inQ) { if (c !== '"') feld += c; else if (text[i] === '"') { feld += '"'; i++; } else inQ = false; }
+    else if (c === '"' && !feld) inQ = true;
+    else if (c === "\t") { zeile.push(feld); feld = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i] === "\n") i++; zeile.push(feld); zeilen.push(zeile); zeile = []; feld = ""; }
+    else feld += c;
+  }
+  if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
+  return zeilen;
+}
+// Fremde Dateien: alles entschärfen, nur <b>, <i> und <br> bleiben.
+function sauber(t) {
+  const x = document.createElement("textarea"); x.innerHTML = t;
+  return x.value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/&lt;(\/?(?:b|i)|br)\s*\/?&gt;/g, "<$1>");
+}
+const kennung = t => { let a = 2166136261, b = 5381; for (const c of t) { a = Math.imul(a ^ c.codePointAt(0), 16777619); b = Math.imul(b, 33) ^ c.codePointAt(0); } return (a >>> 0).toString(16) + (b >>> 0).toString(16); };
+function lies(text, name) {
+  text = text.replace(/^\uFEFF/, "");
+  let stapel = name.replace(/\.[^.]*$/, "");
+  while (text.startsWith("#")) {
+    const ende = text.indexOf("\n"), kopf = text.slice(0, ende < 0 ? text.length : ende).trim();
+    if (kopf.startsWith("#deck:")) stapel = kopf.slice(6).split("::").pop();
+    text = ende < 0 ? "" : text.slice(ende + 1);
+  }
+  const fragen = []; let fehler = 0;
+  for (const feld of felder(text)) {
+    if (!feld.some(f => f.trim())) continue;
+    const frage = [], optionen = [];
+    for (const teil of feld[0].split(/<br\s*\/?>/)) {
+      const m = teil.trim().match(/^([A-H])\)\s*([\s\S]*)$/);
+      if (m) optionen.push([m[1], sauber(m[2])]); else if (teil.trim()) frage.push(sauber(teil.trim()));
+    }
+    const t = (feld[1] || "").replace(/<\/?[bi]>/g, "").match(/Richtig:\s*([A-H]\b(?:\s*(?:,|und)\s*[A-H]\b)*)/);
+    const richtig = t ? t[1].match(/[A-H]/g) : [];
+    if (!optionen.length || !richtig.length || richtig.some(b => !optionen.some(o => o[0] === b))) { fehler++; continue; }
+    fragen.push({id: kennung(feld[0]), stapel: sauber(stapel), frage: frage.join("<br>"), optionen, richtig, erklaerung: sauber(feld[1])});
+  }
+  return {fragen, fehler};
+}
+// Ein Thema mit gleichem Namen wird ersetzt, so lassen sich Tabellen austauschen.
+async function ladeDateien(dateien) {
+  const zeilen = [];
+  for (const d of dateien) {
+    try {
+      const {fragen, fehler} = lies(await d.text(), d.name);
+      if (fragen.length) {
+        const namen = new Set(fragen.map(f => f.stapel)), ids = new Set(fragen.map(f => f.id));
+        FRAGEN = [...FRAGEN.filter(f => !namen.has(f.stapel) && !ids.has(f.id)), ...new Map(fragen.map(f => [f.id, f])).values()];
+      }
+      zeilen.push(`${d.name}: ${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} geladen` + (fehler ? `, ${fehler} nicht erkannt` : ""));
+    } catch { zeilen.push(`${d.name}: Datei konnte nicht gelesen werden`); }
+  }
+  try { localStorage.setItem(FKEY, JSON.stringify(FRAGEN)); }
+  catch { zeilen.push("Der Speicher ist voll: Die Fragen sind nach dem Schließen wieder weg."); }
+  meldung = zeilen.join("\n"); start();
+}
+function ladeKarte() {
+  const entfernen = el("button", {onclick: e => {
+    if (e.target.dataset.sicher) { FRAGEN = []; try { localStorage.removeItem(FKEY); } catch {} meldung = ""; start(); }
+    else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich alle Fragen entfernen? Nochmal tippen"; }
+  }}, "Alle Fragen entfernen");
+  return el("div", {class: "karte"},
+    el("p", {}, FRAGEN.length ? `${FRAGEN.length} Fragen auf diesem Gerät.` : "Noch keine Fragen. Wähle deine .tsv-Dateien aus, auch mehrere auf einmal."),
+    el("label", {class: "laden"}, "Fragen laden", el("input", {type: "file", multiple: true, hidden: true, onchange: e => ladeDateien([...e.target.files])})),
+    meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
+    FRAGEN.length ? el("div", {class: "reihe"}, entfernen) : "");
+}
+
+const status = f => { const e = stand.q[f.id]; return !e ? "neu" : e.f > 0 && e.s < 2 ? "wiederholen" : "gekonnt"; };
+const auswahlPool = () => FRAGEN.filter(f => !stapelAus.has(f.stapel));
+
+// Gewichtete Zufallsauswahl: je höher das Gewicht, desto wahrscheinlicher kommt die Frage dran.
+function gewicht(f) {
+  const e = stand.q[f.id];
+  if (!e) return 4;                              // neu
+  if (status(f) === "wiederholen") return e.s ? 3 : 8;
+  return 1 / Math.max(e.s, 1);                   // gekonnt: mit jedem Treffer seltener
+}
+function ziehe(n) {
+  return misch(auswahlPool()
+    .map(f => ({f, los: Math.random() ** (1 / gewicht(f))}))
+    .sort((a, b) => b.los - a.los).slice(0, n).map(x => x.f));
+}
+
+function start() {
+  const pool = auswahlPool();
+  const zahl = s => pool.filter(f => status(f) === s).length;
+  const stapel = [...new Set(FRAGEN.map(f => f.stapel))];
+  const n = Math.min(Math.max(anzahl, 1), pool.length);
+  const eingabe = el("input", {type: "number", min: 1, max: pool.length || 1, value: anzahl, inputmode: "numeric", "aria-label": "Eigene Anzahl",
+    onchange: e => { anzahl = parseInt(e.target.value, 10) || 20; start(); }});
+  const zuruecksetzen = el("button", {onclick: e => {
+    if (e.target.dataset.sicher) { stand = {reset: Date.now(), q: {}}; sichern(); start(); }
+    else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich alles löschen? Nochmal tippen"; }
+  }}, "Lernstand zurücksetzen");
+  if (TEILEN && !FRAGEN.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte());
+  zeige(
+    el("h1", {}, "34d Prüfungstrainer"),
+    el("div", {class: "karte zahlen"}, ...[["neu", "Neu"], ["wiederholen", "Wiederholen"], ["gekonnt", "Gekonnt"]]
+      .map(([k, t]) => el("div", {}, el("b", {}, String(zahl(k))), t))),
+    el("div", {class: "karte"}, el("div", {}, "Wie viele Fragen heute?"),
+      el("div", {class: "reihe"}, ...[10, 20, 30, 50].map(z =>
+        el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
+      el("button", {class: "haupt", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, `${n} Fragen starten`),
+      anzahl > pool.length ? el("p", {class: "leise"}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
+    stapel.length > 1 ? el("div", {class: "karte"}, el("div", {}, "Themen"), ...stapel.map(s =>
+      el("label", {class: "stapel"}, el("input", {type: "checkbox", checked: !stapelAus.has(s),
+        onchange: e => { e.target.checked ? stapelAus.delete(s) : stapelAus.add(s); start(); }}), s))) : "",
+    TEILEN ? ladeKarte() : "",
+    el("p", {class: "leise"}, ort), zuruecksetzen);
+}
+
+function beginne(fragen) { runde = {fragen, i: 0, falsch: []}; frage(); }
+
+function frage() {
+  const f = runde.fragen[runde.i], wahl = new Set(), mehrfach = f.richtig.length > 1;
+  const pruefen = el("button", {class: "haupt", disabled: true}, "Antwort prüfen");
+  const knoepfe = f.optionen.map(([b, text]) => el("button", {class: "option", role: mehrfach ? "checkbox" : "radio", "aria-checked": "false",
+    onclick: () => {
+      if (!mehrfach) wahl.clear();
+      wahl.has(b) ? wahl.delete(b) : wahl.add(b);
+      knoepfe.forEach((k, i) => k.setAttribute("aria-checked", String(wahl.has(f.optionen[i][0]))));
+      pruefen.disabled = !wahl.size;
+    }}, el("strong", {}, b + ")"), el("span", {html: text})));
+  pruefen.onclick = () => {
+    const ok = wahl.size === f.richtig.length && f.richtig.every(b => wahl.has(b));
+    const e = stand.q[f.id] || {f: 0, s: 0};
+    stand.q[f.id] = {f: e.f + (ok ? 0 : 1), s: ok ? e.s + 1 : 0, t: Date.now()};
+    sichern();
+    if (!ok) runde.falsch.push(f);
+    knoepfe.forEach((k, i) => {
+      const b = f.optionen[i][0], soll = f.richtig.includes(b), ist = wahl.has(b);
+      k.disabled = true;
+      if (soll) k.classList.add("gut"); else if (ist) k.classList.add("schlecht");
+      const marke = soll ? (ist ? "✓ richtig" : "✓ wäre richtig") : ist ? "✗ falsch" : "";
+      if (marke) k.append(el("span", {class: "marke"}, marke));
+    });
+    const weiter = el("button", {class: "haupt", onclick: () => { runde.i++; runde.i < runde.fragen.length ? frage() : ende(); }},
+      runde.i + 1 < runde.fragen.length ? "Nächste Frage" : "Ergebnis ansehen");
+    const erkl = el("div", {class: "karte", role: "status"},
+      el("p", {class: "urteil", style: `color:var(--${ok ? "gut" : "schlecht"})`}, ok ? "Richtig!" : "Leider falsch"),
+      el("div", {html: f.erklaerung}));
+    pruefen.replaceWith(erkl, weiter);
+    erkl.scrollIntoView({behavior: "smooth", block: "nearest"});
+  };
+  zeige(
+    el("div", {class: "kopf"}, el("span", {class: "leise"}, `Frage ${runde.i + 1} von ${runde.fragen.length} · ${f.stapel}`),
+      el("button", {onclick: start}, "Beenden")),
+    el("div", {class: "karte", html: f.frage}),
+    mehrfach ? el("p", {class: "leise"}, "Mehrere Antworten sind richtig.") : "",
+    ...knoepfe, pruefen);
+}
+
+function ende() {
+  const n = runde.fragen.length, falsch = runde.falsch, ok = n - falsch.length;
+  zeige(el("h1", {}, "Ergebnis"),
+    el("div", {class: "karte"}, el("p", {class: "urteil"}, `${ok} von ${n} richtig (${Math.round(100 * ok / n)} %)`),
+      falsch.length ? "Falsche Fragen kommen jetzt häufiger dran, richtige seltener." : "Alles richtig."),
+    ...(falsch.length ? [el("button", {class: "haupt", onclick: () => beginne(misch([...falsch]))}, `${falsch.length} falsche jetzt wiederholen`)] : []),
+    el("div", {class: "reihe"}, el("button", {onclick: start}, "Zur Übersicht")));
+}
+
+laden();
+</script>
+</body>
+</html>
