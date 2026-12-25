@@ -178,10 +178,11 @@ table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:.5px 
 <main id="app"><p>Lade Lernstand …</p></main>
 <script>
 let FRAGEN = [];
-const LISTEN = [];            // Checklisten, nur in der privaten App
-const KLAUSUREN = [];      // die 5 Klausuren, nur in der privaten App
-const MUENDLICH = null;      // 12 Fälle zur mündlichen Prüfung, nur in der privaten App
-const VERMUTET = {};        // Frage-ID → Paragrafen, bei denen das Gesetz nicht dasteht
+const FESTE_LISTEN = [];      // Checklisten, nur in der privaten App fest eingebaut
+let LISTEN = [...FESTE_LISTEN];       // dazu kommen geladene
+let KLAUSUREN = [];        // die 5 Klausuren, fest nur in der privaten App
+let MUENDLICH = null;        // 12 Fälle zur mündlichen Prüfung, fest nur in der privaten App
+let VERMUTET = {};          // Frage-ID → Paragrafen, bei denen das Gesetz nicht dasteht
 const STOFF = "";              // Lernstoff aus den Folien, nur in der privaten App
 const TEILEN = true;          // true: leere Version zum Weitergeben, Fragen werden selbst geladen
 const KEY = TEILEN ? "trainer34d-teilen" : "trainer34d";
@@ -261,6 +262,8 @@ async function laden() {
   if (TEILEN) try { FRAGEN = await lager("readonly", s => s.get(FKEY)) || []; } catch {}
   else try { saetze = await lager("readonly", s => s.get(EKEY)) || []; mitEigenen(); } catch {}
   try { stoffe = await lager("readonly", s => s.get(SKEY)) || []; baueKapitel(); } catch {}
+  try { eigeneListen = await lager("readonly", s => s.get(LKEY)) || []; baueListen(); } catch {}
+  if (TEILEN) try { setzeZusatz(await lager("readonly", s => s.get(ZKEY))); } catch {}
   try { const s = localStorage.getItem(KEY); if (s) stand = mische(stand, JSON.parse(s)); } catch {}
   const zuSpaet = new Promise((_, nein) => setTimeout(nein, 10000));
   try {
@@ -383,11 +386,18 @@ async function entpacke(datei) {
 }
 // Jede Datei verrät selbst, was sie ist: Sicherung, Lernstoff, Fragen oder nur zum Lesen.
 function erkenne(dateien) {
-  const x = {fragen: [], stoff: [], sicherungen: [], andere: 0, fehler: []}, ids = new Set();
+  const x = {fragen: [], stoff: [], listen: [], sicherungen: [], andere: 0, fehler: [], paket: null}, ids = new Set();
+  for (const d of dateien) if (/"art":\s*"34d-paket"/.test(d.text.slice(0, 200))) try { x.paket = liesPaketDatei(d.text); } catch { x.fehler.push("Das Komplettpaket ist beschädigt."); }
+  if (x.paket) {
+    x.fragen = x.paket.fragen; x.stoff = x.paket.stoff ? [x.paket.stoff] : []; x.listen = x.paket.listen;
+  }
   for (const d of dateien) {
+    if (/"art":\s*"34d-paket"/.test(d.text.slice(0, 200))) continue;
+    if (x.paket && !/^\s*\{[\s\S]{0,40}34d-sicherung/.test(d.text)) { x.andere++; continue; }
     const text = d.text.replace(/\uFEFF/g, "");
     if (/^\s*\{/.test(text)) { try { x.sicherungen.push(liesSicherung(text)); } catch { x.andere++; } }
     else if (/^KAPITEL:/m.test(sauberStoff(text))) x.stoff.push(text);
+    else if (/^\s*\[[ xX]?\]\s*\S/m.test(text) && !/^FRAGE\s*\d*\s*:/m.test(text)) x.listen.push(...liesListen(text));
     else {
       const {fragen, fehler} = liesText(text);
       for (const f of fragen) if (!ids.has(f.id)) { ids.add(f.id); x.fragen.push(f); }
@@ -396,6 +406,37 @@ function erkenne(dateien) {
     }
   }
   return x;
+}
+
+// Das Komplettpaket bringt alles mit, was die leere App nicht hat.
+const ZKEY = KEY + "-zusatz";
+function setzeZusatz(z) {
+  if (!z) return;
+  KLAUSUREN = z.klausuren; MUENDLICH = z.muendlich; VERMUTET = z.vermutet; klausurThemen();
+}
+// Wie sauber(), lässt aber auch die Kästen „Berichtigt“ stehen.
+const sauberReich = t => sauber(String(t ?? "")).replace(/&lt;(div class="richtig"|span class="(?:schild gut|satz|vorher)"|\/div|\/span)&gt;/g, "<$1>");
+function liesPaketDatei(text) {
+  const d = JSON.parse(text);
+  if (d?.art !== "34d-paket") throw new Error("kein Paket");
+  const wort = v => typeof v === "string";
+  const optionen = o => o.map(([b, t]) => [String(b).replace(/[^A-H0-9]/g, ""), sauberReich(t)]);
+  const frage = f => ({...f, id: String(f.id), frage: sauberReich(f.frage), optionen: optionen(f.optionen || []), erklaerung: sauberReich(f.erklaerung)});
+  const m = d.muendlich;
+  return {
+    fragen: d.fragen.filter(f => wort(f?.stapel) && Array.isArray(f.richtig) && f.richtig.every(b => /^[A-H]$/.test(b))).map(f => ({...frage(f), stapel: sauber(f.stapel)})),
+    stoff: String(d.stoff || ""),
+    listen: (d.listen || []).map(l => ({titel: String(l.titel), punkte: l.punkte.map(p => ({id: String(p.id), text: String(p.text),
+      ...(p.hilfe ? {hilfe: p.hilfe.map(String)} : {}), ...(/^https:\/\//.test(p.link) ? {link: p.link} : {})}))})),
+    klausuren: (d.klausuren || []).map(k => ({...k, titel: String(k.titel), fragen: k.fragen.map(f => ({...frage(f), kapitel: sauber(String(f.kapitel))}))})),
+    muendlich: m && Array.isArray(m.faelle) && Array.isArray(m.ablauf) && Array.isArray(m.nutzen) ? m : null,
+    vermutet: d.vermutet && typeof d.vermutet === "object" ? d.vermutet : {}};
+}
+async function uebernimmPaket(x) {
+  if (!TEILEN) return "";                               // die private App hat das alles schon fest eingebaut
+  await lager("readwrite", s => s.put({klausuren: x.klausuren, muendlich: x.muendlich, vermutet: x.vermutet}, ZKEY));
+  setzeZusatz(x);
+  return "Klausuren und mündliche Fälle geladen. ";
 }
 
 // Eigene Fragen: ein PDF wird von einer KI in ein einfaches Textformat gebracht und hier eingefügt.
@@ -485,6 +526,30 @@ const EKEY = KEY + "-eigene";
 let saetze = [], ablage = null;       // saetze: {id, name, fragen, offen}
 const SKEY = KEY + "-stoff";
 let stoffe = [];                      // hochgeladener Lernstoff, je Kapitel: {id, name, text, offen}
+const LKEY = KEY + "-listen";
+let eigeneListen = [];                // geladene Checklisten: {titel, punkte: [{id, text, hilfe?, link?}]}
+// Eingebaute Listen haben Vorrang, so bleiben ihre Haken erhalten.
+function baueListen() { LISTEN = [...FESTE_LISTEN, ...eigeneListen.filter(l => !FESTE_LISTEN.some(f => f.titel === l.titel))]; }
+const merkeListen = () => lager("readwrite", s => s.put(eigeneListen, LKEY)).catch(() => {});
+async function uebernimmListen(listen) {
+  for (const l of listen) eigeneListen = [...eigeneListen.filter(x => x.titel !== l.titel), l];
+  baueListen(); await merkeListen();
+}
+// Textformat: Zeile = Titel, darunter „[ ] Punkt“, dazu „> Hinweis“ und „Link: https://…“.
+function liesListen(text) {
+  const listen = [];
+  let titel = "", liste = null, punkt = null;
+  for (const z of text.replace(/\r|\uFEFF/g, "").split("\n").map(z => z.trim()).filter(Boolean)) {
+    let m;
+    if ((m = z.match(/^\[[ xX]?\]\s*(.+)$/))) {
+      if (!liste) listen.push(liste = {titel: titel || "Checkliste", punkte: []});
+      liste.punkte.push(punkt = {id: "l:" + kennung(liste.titel + m[1]), text: m[1]});
+    } else if (punkt && z.startsWith(">")) (punkt.hilfe ||= []).push(z.slice(1).trim());
+    else if (punkt && (m = z.match(/^Link:\s*(https:\/\/\S+)$/))) punkt.link = m[1];
+    else { titel = z; liste = punkt = null; }
+  }
+  return listen;
+}
 const merkeStoffe = () => lager("readwrite", s => s.put(stoffe, SKEY)).catch(() => {});
 async function hochladenStoff(x) {
   if (!ablage) return false;
@@ -541,12 +606,14 @@ function eigeneSeite(hinweis = "", art = "fragen", dateien = null) {
   const zeigeVorschau = x => {
     const kapitel = x.stoff.flatMap(liesStoff);
     const was = [x.fragen.length ? `${x.fragen.length} ${x.fragen.length === 1 ? "Frage" : "Fragen"}` : "", kapitel.length ? `${kapitel.length} Kapitel Lernstoff` : "",
+      x.listen.length ? `${x.listen.length} ${x.listen.length === 1 ? "Checkliste" : "Checklisten"}` : "",
       ...x.sicherungen.map(k => `Sicherung vom ${new Date(k.t).toLocaleDateString("de-DE")}`)].filter(Boolean);
     const probe = x.fragen.slice(0, 30);
     vorschau.replaceChildren(el("div", {class: "karte"},
       el("p", {class: "urteil"}, was.length ? was.join(", ") + " erkannt" : "Nichts zum Laden erkannt"),
       x.andere ? el("p", {class: "leise"}, `${x.andere} ${x.andere === 1 ? "Datei ist" : "Dateien sind"} nur zum Lesen und ${x.andere === 1 ? "wird" : "werden"} nicht geladen.`) : "",
       x.sicherungen.length ? el("p", {class: "leise"}, "Bei Unterschieden gilt die Sicherung.") : "",
+      x.paket ? el("p", {class: "leise"}, `Komplettpaket mit ${x.paket.klausuren.length} Klausuren und ${x.paket.muendlich?.faelle.length || 0} mündlichen Fällen.`) : "",
       was.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; e.target.textContent = "Einen Moment …"; uebernimmAlles(x, art); }}, "Alles übernehmen") : "",
       ...x.fehler.slice(0, 10).map(f => el("p", {style: "color:var(--schlecht)"}, "Nicht übernommen: " + f)),
       x.fehler.length > 10 ? el("p", {}, `… und ${x.fehler.length - 10} weitere.`) : "",
@@ -589,13 +656,15 @@ function eigeneSeite(hinweis = "", art = "fragen", dateien = null) {
       el("details", {class: "gebiet"}, el("summary", {}, "Keine Datei? Text einfügen"), eingabe,
         el("button", {class: "haupt", onclick: pruefen}, "Prüfen"))),
     vorschau,
-    saetze.length || stoffe.length ? el("div", {class: "karte"}, el("strong", {}, "Deine hochgeladenen Dateien"),
+    saetze.length || stoffe.length || eigeneListen.length ? el("div", {class: "karte"}, el("strong", {}, "Deine hochgeladenen Dateien"),
       ...saetze.map(x => loeschen(`${x.name} (${x.fragen.length})`, async () => {
         if (ablage && !x.offen) await ablage.doc(x.id).delete();
         saetze = saetze.filter(y => y !== x); mitEigenen(); await merkeSaetze(); })),
       ...stoffe.map(x => loeschen(`Lernstoff: ${x.name}`, async () => {
         if (ablage && !x.offen) await ablage.doc(x.id).delete();
-        stoffe = stoffe.filter(y => y !== x); baueKapitel(); await merkeStoffe(); }))) : "");
+        stoffe = stoffe.filter(y => y !== x); baueKapitel(); await merkeStoffe(); })),
+      ...eigeneListen.map(x => loeschen(`Checkliste: ${x.titel}`, async () => {
+        eigeneListen = eigeneListen.filter(y => y !== x); baueListen(); await merkeListen(); }))) : "");
   if (dateien) oeffne(dateien);
 }
 
@@ -642,7 +711,8 @@ const ERKENNUNG = [2, 1, 0, 10, 3, 4, 8, 9, 6, 7, 5];   // speziellere Namen zue
 const gebiet = f => { const name = f.stapel.toLowerCase(), i = ERKENNUNG.find(i => GEBIETE[i][3].test(name)); return i === undefined ? -1 : i; };
 const PKEY = KEY + "-pruefung";
 // Klausurfragen bekommen ihr Kapitel als Themennamen, damit die Auswertung je Fachgebiet klappt.
-for (const k of KLAUSUREN) for (const f of k.fragen) f.stapel = f.kapitel;
+const klausurThemen = () => { for (const k of KLAUSUREN) for (const f of k.fragen) f.stapel = f.kapitel; };
+klausurThemen();
 const zahlWert = x => String(x).replace(/eur|€|qm|\s|\./gi, "").replace(/,(-|0*)$/, "");
 let klausurZeit = true, probe = null, uhr = null, simN = 30, simZeit = -1;   // -1: passend zur Anzahl (1,5 Minuten je Frage)
 
@@ -1091,8 +1161,11 @@ async function uebernimmStoff(text) {
 async function uebernimmAlles(x, art) {
   for (const sicherung of x.sicherungen) await sicherungEinspielen(sicherung);
   let vorweg = x.sicherungen.length ? "Sicherung geladen. " : "";
-  if (x.stoff.length) vorweg += await uebernimmStoff(x.stoff.join("\n\n"));
-  if (x.fragen.length) return uebernimm(x.fragen, vorweg);
+  if (x.stoff.length && (TEILEN || !x.paket)) vorweg += await uebernimmStoff(x.stoff.join("\n\n"));
+  if (x.paket) vorweg += await uebernimmPaket(x.paket);
+  if (x.listen.length) { await uebernimmListen(x.listen); vorweg += `${x.listen.length === 1 ? "Checkliste" : "Checklisten"} geladen. `; }
+  const neue = TEILEN ? x.fragen : x.fragen.filter(f => !FRAGEN.some(g => g.id === f.id));
+  if (neue.length) return uebernimm(neue, vorweg);
   eigeneSeite(vorweg, art);
 }
 const sitzt = k => k.schritte.filter(s => erledigt(s.id)).length;
@@ -1229,7 +1302,7 @@ async function sicherungSpeichern(meldet) {
   const name = `34d-sicherung-${new Date().toLocaleDateString("sv-SE")}.json`;
   meldet.textContent = "Sicherung wird erstellt …";
   try {
-    await gibDatei(name, new Blob([JSON.stringify({art: "34d-sicherung", t: Date.now(), stand, fragen: eigeneFragen(), stoff: stoffe.map(x => ({name: x.name, text: x.text}))})], {type: "application/json"}));
+    await gibDatei(name, new Blob([JSON.stringify({art: "34d-sicherung", t: Date.now(), stand, fragen: eigeneFragen(), stoff: stoffe.map(x => ({name: x.name, text: x.text})), listen: eigeneListen})], {type: "application/json"}));
     meldet.textContent = "Gespeichert: " + name;
   } catch (e) { meldet.textContent = e?.code === "declined" ? "Nicht gespeichert (abgebrochen)." : "Speichern hat hier nicht geklappt. Öffne die App im Browser (Safari) und versuche es dort."; }
 }
@@ -1245,7 +1318,9 @@ function liesSicherung(text) {
     && Array.isArray(f.richtig) && f.richtig.every(b => /^[A-H]$/.test(b)))
     .map(f => ({id: f.id, stapel: sauber(f.stapel), frage: sauber(f.frage), optionen: f.optionen.map(([b, t]) => [b, sauber(t)]), richtig: f.richtig, erklaerung: sauber(String(f.erklaerung || ""))}));
   const stoff = (Array.isArray(d.stoff) ? d.stoff : []).filter(x => typeof x?.name === "string" && typeof x.text === "string");
-  return {t: Number(d.t) || 0, fragen, stoff, stand: {
+  const listen = (Array.isArray(d.listen) ? d.listen : []).filter(l => typeof l?.titel === "string" && Array.isArray(l.punkte)
+    && l.punkte.every(p => typeof p?.id === "string" && typeof p.text === "string" && (p.hilfe === undefined || Array.isArray(p.hilfe)) && (p.link === undefined || /^https:\/\//.test(p.link))));
+  return {t: Number(d.t) || 0, fragen, stoff, listen, stand: {
     q: nimm(von.q, e => zahlen(e.f, e.s, e.t)),
     h: nimm(von.h, e => zahlen(e.t)),
     r: nimm(von.r, e => [e.ids, e.f].every(a => Array.isArray(a) && a.every(i => typeof i === "string"))),
@@ -1267,6 +1342,7 @@ async function sicherungEinspielen(x) {
     stoffe.push(neu); await hochladenStoff(neu);
   }
   baueKapitel(); await merkeStoffe();
+  await uebernimmListen(x.listen);
   // Wiederhergestellte Runden bekommen einen Vermerk, sonst fielen sie beim Abgleich wieder unter das Zurücksetzen.
   stand.r = stutze({...Object.fromEntries(Object.entries(x.stand.r).map(([t, e]) => [t, +t > (stand.reset || 0) ? e : {...e, zurueck: jetzt}])), ...stand.r});
   await sichern();
@@ -1346,7 +1422,8 @@ const SYMBOL = {
   werte: '<path d="M5 20v-8M12 20V4M19 20v-5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>'};
 const REITER = [["lernen", "Lernen", lernReiter], ["pruefung", "Prüfung", pruefungReiter],
-  ["muendlich", "Mündlich", muendlichReiter], ["mehr", "Mehr", mehrReiter], ["hilfe", "Hilfe", hilfeReiter]].filter(r => r[0] !== "muendlich" || MUENDLICH);
+  ["muendlich", "Mündlich", muendlichReiter], ["mehr", "Mehr", mehrReiter], ["hilfe", "Hilfe", hilfeReiter]];
+const reiterDa = () => REITER.filter(r => r[0] !== "muendlich" || MUENDLICH);
 function start() {
   clearInterval(uhr);
   if (TEILEN && !FRAGEN.length && !KAPITEL.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte(), eigeneKarte());
@@ -1354,7 +1431,7 @@ function start() {
   const y = gezeigt === reiter && app.querySelector("nav.leiste") ? scrollY : 0;
   gezeigt = reiter;
   zeige(...REITER.find(r => r[0] === reiter)[2](), el("div", {class: "abstand"}),
-    el("nav", {class: "leiste", "aria-label": "Bereiche"}, ...REITER.map(([id, name]) =>
+    el("nav", {class: "leiste", "aria-label": "Bereiche"}, ...reiterDa().map(([id, name]) =>
       el("button", {"aria-current": reiter === id ? "page" : false, onclick: () => zuReiter(id)}, el("span", {html: symbol(SYMBOL[id])}), name))));
   scrollTo(0, y);
 }
