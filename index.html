@@ -59,6 +59,23 @@ button.kachel{display:flex;align-items:center;gap:12px;width:100%;text-align:lef
 .zahlen{display:grid;grid-template-columns:repeat(2,1fr);text-align:center;margin:14px 0;font-size:.78rem;color:var(--leise)}
 .zahlen div+div{border-left:.5px solid var(--rand)}.zahlen b{display:block;font-size:1.5rem;color:var(--text)}
 .zahlen div:nth-child(1) b{color:var(--schlecht)}.zahlen div:nth-child(2) b{color:var(--gut)}
+button.stoffstand{display:block;width:100%;text-align:left;background:var(--karte);border:0;border-radius:20px;padding:16px 18px;margin:0 0 12px;color:inherit}
+.stoffstand span{display:block}.stoffstand span.zeile{display:flex;justify-content:space-between}.stoffstand b{color:var(--akzent)}
+.stoffstand .fortschritt{margin:8px 0 0;background:var(--fill)}
+.felder{display:flex;gap:12px;margin-bottom:12px}
+.felder .feld{flex:1;min-width:0;display:block;text-align:left;background:var(--karte);border:0;border-radius:20px;padding:14px 16px;margin:0;color:var(--text)}
+.feld span{display:block}.feld b{display:block;font-size:2rem;line-height:1.3}.feld .fortschritt{margin:8px 0 0}
+main>button.liste.weg{margin-bottom:12px;font-weight:600}
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.raster button.kachel{flex-direction:column;align-items:flex-start;gap:4px;background:var(--karte);border-radius:18px;padding:14px;margin:0;min-height:0}
+.raster button.kachel::after{display:none}.raster .kachel+.kachel::before{display:none}.raster .kachel .bild{width:38px;height:38px;border-radius:11px;margin-bottom:6px}.raster .kachel strong{font-weight:600;flex:none}
+.station{display:flex;gap:12px;position:relative;margin-bottom:12px}
+.station:not(:last-child)::before{content:"";position:absolute;left:23px;top:50%;height:calc(100% + 12px);width:4px;background:var(--rand)}
+.kreis{position:relative;align-self:center;flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:1.15rem;background:var(--karte);color:var(--leise)}
+.station .karte{flex:1;margin:0;padding:12px 14px}.station.jetzt .karte{border:2px solid var(--akzent)}
+.station.jetzt .kreis{background:var(--akzent);color:#fff}.station.fertig .kreis{background:var(--gut);color:#fff}.station.ziel .kreis{background:#f2b705;color:#fff}
+button.stationkopf{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0;min-height:0;color:var(--text)}.stationkopf span{display:block}
+.station .haupt{width:100%;margin:10px 0 0}
 .held button.los{width:100%;background:var(--akzent);color:#fff;font-weight:600;min-height:50px;border-radius:12px}
 .wahl{display:flex;background:var(--fill);border-radius:10px;padding:2px;margin-bottom:12px}
 .wahl button,.wahl input[type=number]{flex:1;min-width:0;width:0;min-height:36px;padding:6px 0;text-align:center;font:inherit;color:var(--text);background:none;border:0;border-radius:8px}
@@ -128,6 +145,20 @@ textarea{resize:vertical;overflow:hidden}
 textarea.prompt{overflow:auto;margin-top:10px}
 .feld{display:block;margin-top:14px;font-weight:600}.feld textarea{font-weight:400;margin-top:4px}
 
+button.liste.stand>span:not(.buchstabe){display:block;flex:1;min-width:0}
+.stand .oben{display:flex;justify-content:space-between;gap:10px}.stand .balken,.stand .leise{display:flex}
+.stand .oben b{white-space:nowrap}
+button.liste>span.buchstabe:first-child{flex:none}
+.buchstabe{width:30px;height:30px;border-radius:7px;display:grid;place-items:center;background:var(--akzent);color:#fff;font-weight:700}
+.zahlen.drei{grid-template-columns:repeat(3,1fr);margin-top:0}.zahlen.drei div:nth-child(1) b{color:var(--gut)}.zahlen.drei div:nth-child(2) b{color:var(--schlecht)}.zahlen.drei div:nth-child(3) b{color:var(--text)}
+button.abstand-unten{margin-bottom:20px}
+.schild{font-size:.8rem;font-weight:600;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.schild.gut{background:var(--gutbg);color:var(--gut)}.schild.mittel{background:#ff950026}.schild.schlecht{background:var(--schlechtbg);color:var(--schlecht)}
+.richtig{background:var(--gutbg);border-radius:10px;padding:8px 10px;margin:8px 0}
+.richtig .satz,.richtig .vorher{display:block}
+.vorher{color:var(--leise);font-size:.85em;margin-top:6px}
+.merke{background:var(--fill);border-radius:10px;padding:10px 12px;margin:12px 0 0}
+ul{padding-left:20px;margin:0}
 .balken{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--fill);margin:6px 0}
 .balken span:first-child{background:#34c759}.balken span+span{background:#ff453a}
 li{margin:0 0 6px}ol{padding-left:22px}
@@ -151,6 +182,7 @@ const LISTEN = [];            // Checklisten, nur in der privaten App
 const KLAUSUREN = [];      // die 5 Klausuren, nur in der privaten App
 const MUENDLICH = null;      // 12 Fälle zur mündlichen Prüfung, nur in der privaten App
 const VERMUTET = {};        // Frage-ID → Paragrafen, bei denen das Gesetz nicht dasteht
+const STOFF = "";              // Lernstoff aus den Folien, nur in der privaten App
 const TEILEN = true;          // true: leere Version zum Weitergeben, Fragen werden selbst geladen
 const KEY = TEILEN ? "trainer34d-teilen" : "trainer34d";
 const FKEY = KEY + "-fragen";
@@ -197,7 +229,16 @@ function mische(a, b) {
   const p = {...a.p, ...b.p};                     // Ergebnisse der Simulationen, je Startzeit
   const m = {...a.m};                             // Vorbereitung der Fälle: je Fall zählt die neuere Fassung
   for (const [id, e] of Object.entries(b.m || {})) if (!m[id] || e.t > m[id].t) m[id] = e;
-  return {reset, q, h, p, m};
+  const r = {};                                   // Übungsrunden, je Startzeit
+  for (const quelle of [a.r || {}, b.r || {}])
+    for (const [t, e] of Object.entries(quelle))
+      if ((e.zurueck || +t) > reset && (!r[t] || e.ids.length > r[t].ids.length)) r[t] = e;
+  return {reset, q, h, p, m, r: stutze(r)};
+}
+// Höchstens 20 Runden und zusammen 3000 Fragen aufheben, damit der Lernstand klein bleibt.
+function stutze(r) {
+  let summe = 0;
+  return Object.fromEntries(Object.entries(r).sort((a, b) => b[0] - a[0]).slice(0, 20).filter(([, e], i) => (summe += e.ids.length) <= 3000 || !i));
 }
 function lokalSichern() { try { localStorage.setItem(KEY, JSON.stringify(stand)); } catch {} }
 async function sichern() {
@@ -219,6 +260,7 @@ async function sichern() {
 async function laden() {
   if (TEILEN) try { FRAGEN = await lager("readonly", s => s.get(FKEY)) || []; } catch {}
   else try { saetze = await lager("readonly", s => s.get(EKEY)) || []; mitEigenen(); } catch {}
+  try { stoffe = await lager("readonly", s => s.get(SKEY)) || []; baueKapitel(); } catch {}
   try { const s = localStorage.getItem(KEY); if (s) stand = mische(stand, JSON.parse(s)); } catch {}
   const zuSpaet = new Promise((_, nein) => setTimeout(nein, 10000));
   try {
@@ -339,6 +381,25 @@ Regeln:
 - Bei Rechenaufgaben ohne Antwortauswahl: lass die Frage weg und nenne sie am Ende.
 - Nimm alle Fragen in die Datei. Passen sie nicht in eine, erstelle mehrere (fragen1.txt, fragen2.txt) und sag mir, ob noch Fragen fehlen.`;
 
+const PROMPT_STOFF = `Im Anhang sind Kursfolien zur Prüfung §34d IHK (PowerPoint oder PDF). Mache daraus kurze Lernschritte und erstelle eine Textdatei zum Herunterladen mit dem Namen lernstoff.txt (kein Word, kein PDF). Kannst du keine Datei erstellen, gib alles in einem Codeblock aus. Der Inhalt muss genau dieses Format haben:
+
+KAPITEL: Modul 2.1 · Gesetzliche Rentenversicherung
+FRAGEN: Modul 2.1
+SCHRITT: Kurzer Titel
+SCHWERPUNKT: vermutet
+- Stichpunkt
+- Stichpunkt
+MERKE: ein Merksatz
+HINWEIS: nur bei Fehler oder Widerspruch
+
+Regeln:
+- Ein KAPITEL je Thema, darunter 8 bis 18 SCHRITTe mit je 3 bis 7 Stichpunkten.
+- Steht in den Folien eine Modulnummer, beginne den Kapiteltitel damit (Modul 1 bis 5). Die Zeile FRAGEN wiederholt nur diese Nummer.
+- Nur Prüfungswissen: Regeln, Zahlen, Fristen, Paragrafen, Unterschiede, Rechenwege.
+- Nur Inhalte aus den Folien, nichts erfinden. Unleserliches weglassen.
+- SCHWERPUNKT ist vermutet oder nein. MERKE und HINWEIS nur, wenn sinnvoll.
+- Fällt dir ein Paragraf oder Wert als falsch oder veraltet auf, ändere ihn nicht still, sondern schreibe HINWEIS: ... Bitte prüfen.`;
+
 function liesText(text) {
   if (/^\s*#separator:/.test(text)) { const t = liesPaket(text, "Eingefügt.tsv"); return {fragen: t.fragen, fehler: t.fehler ? [`${t.fehler} Zeilen der Tabelle nicht erkannt`] : []}; }
   const fragen = [], fehler = [];
@@ -383,6 +444,13 @@ function liesText(text) {
 const BASIS = FRAGEN;                 // die fest eingebauten Fragen
 const EKEY = KEY + "-eigene";
 let saetze = [], ablage = null;       // saetze: {id, name, fragen, offen}
+const SKEY = KEY + "-stoff";
+let stoffe = [];                      // hochgeladener Lernstoff, je Kapitel: {id, name, text, offen}
+const merkeStoffe = () => lager("readwrite", s => s.put(stoffe, SKEY)).catch(() => {});
+async function hochladenStoff(x) {
+  if (!ablage) return false;
+  try { await ablage.doc(x.id).set({name: x.name, stoff: x.text}); delete x.offen; return true; } catch { return false; }
+}
 function mitEigenen() {
   const ids = new Set(BASIS.map(f => f.id));
   FRAGEN = [...BASIS, ...saetze.flatMap(x => x.fragen).filter(f => !ids.has(f.id) && ids.add(f.id))];
@@ -394,7 +462,12 @@ async function hochladen(satz) {
 }
 async function holeSaetze() {
   const snap = await ablage.get();
-  const drin = snap.docs.map(d => ({id: d.id, name: d.data().name, fragen: JSON.parse(d.data().json)}));
+  const drin = snap.docs.filter(d => d.data().json).map(d => ({id: d.id, name: d.data().name, fragen: JSON.parse(d.data().json)}));
+  const lern = snap.docs.filter(d => typeof d.data().stoff === "string").map(d => ({id: d.id, name: d.data().name, text: d.data().stoff}));
+  const warten = stoffe.filter(x => x.offen && !lern.some(y => y.id === x.id));
+  stoffe = [...lern, ...warten];
+  for (const x of warten) await hochladenStoff(x);
+  baueKapitel(); merkeStoffe();
   const offen = saetze.filter(x => x.offen && !drin.some(y => y.id === x.id));
   saetze = [...drin, ...offen];
   for (const x of offen) await hochladen(x);
@@ -414,14 +487,26 @@ async function uebernimm(fragen) {
   eigeneSeite(`${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} übernommen. ` + (imKonto ? "In deinem Konto gespeichert." : "Nur auf diesem Gerät gespeichert."));
 }
 const eigeneKarte = () => el("div", {class: "karte"}, el("button", {class: "haupt", onclick: () => eigeneSeite()}, "Dokumente hochladen"));
-function eigeneSeite(hinweis = "") {
+const ARTEN = {
+  fragen: {knopf: "Fragen", prompt: PROMPT, was: "ein PDF oder Foto mit Prüfungsfragen", datei: "fragen.txt"},
+  stoff: {knopf: "PowerPoint / Folien", prompt: PROMPT_STOFF, was: "deine PowerPoint oder das Folien-PDF", datei: "lernstoff.txt"}};
+function eigeneSeite(hinweis = "", art = "fragen") {
+  const a = ARTEN[art];
   const prompt = el("textarea", {class: "prompt", rows: 8, readonly: "", "aria-label": "Prompt"});
-  prompt.value = PROMPT;
+  prompt.value = a.prompt;
   const meldet = el("p", {class: "leise", role: "status"}, hinweis);
   const eingabe = el("textarea", {class: "prompt", rows: 8, id: "einfuegen", "aria-label": "Antwort der KI", placeholder: "Hier die Antwort der KI einfügen"});
   const vorschau = el("div", {});
   eingabe.oninput = () => vorschau.replaceChildren();
+  // Die Datei selbst verrät, was sie ist: Lernstoff hat KAPITEL-Zeilen.
   const pruefen = () => {
+    if (/^KAPITEL:/m.test(sauberStoff(eingabe.value))) {
+      const kapitel = liesStoff(eingabe.value);
+      return vorschau.replaceChildren(el("div", {class: "karte"},
+        el("p", {class: "urteil"}, `${kapitel.length} Kapitel Lernstoff erkannt`),
+        ...kapitel.map(k => el("p", {}, `${k.titel}: ${k.schritte.length} Schritte`)),
+        kapitel.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; uebernimmStoff(eingabe.value); }}, "Lernstoff übernehmen") : ""));
+    }
     const {fragen, fehler} = liesText(eingabe.value);
     vorschau.replaceChildren(el("div", {class: "karte"},
       el("p", {class: "urteil"}, `${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} erkannt`),
@@ -430,10 +515,18 @@ function eigeneSeite(hinweis = "") {
         ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))), el("div", {html: f.erklaerung}))),
       fragen.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; uebernimm(fragen); }}, `${fragen.length} übernehmen`) : ""));
   };
+  const loeschen = (name, weg) => el("div", {class: "gebiet"}, el("div", {}, name), el("button", {onclick: async e => {
+    if (!e.target.dataset.sicher) { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich löschen? Nochmal tippen"; return; }
+    try { await weg(); eigeneSeite("Gelöscht.", art); } catch { meldet.textContent = "Löschen im Konto fehlgeschlagen."; }
+  }}, "Löschen"));
   zeige(el("div", {class: "kopf"}, el("strong", {}, "Dokumente hochladen"), el("button", {onclick: start}, "Zurück")),
-    el("div", {class: "karte"}, el("p", {}, "1. Prompt kopieren. 2. In Claude oder einer anderen KI dein PDF anhängen und den Prompt einfügen. 3. Die Datei der KI auf deinem Gerät sichern. 4. Hier die Datei laden."),
+    el("p", {class: "leise"}, "Was hast du?"),
+    el("div", {class: "wahl", role: "group", "aria-label": "Art des Dokuments"}, ...Object.entries(ARTEN).map(([k, v]) =>
+      el("button", {"aria-pressed": String(k === art), onclick: () => eigeneSeite("", k)}, v.knopf))),
+    el("div", {class: "karte"}, el("p", {}, `1. Prompt kopieren. 2. In Claude oder einer anderen KI ${a.was} anhängen und den Prompt einfügen. 3. Die Datei ${a.datei} auf deinem Gerät sichern. 4. Hier laden.`),
+      art === "stoff" ? el("p", {class: "leise"}, "Nimmt die KI keine PowerPoint an, speichere sie vorher als PDF.") : "",
       el("button", {class: "haupt", onclick: async () => {
-        try { await navigator.clipboard.writeText(PROMPT); meldet.textContent = "Prompt kopiert."; }
+        try { await navigator.clipboard.writeText(a.prompt); meldet.textContent = "Prompt kopiert."; }
         catch { prompt.closest("details").open = true; prompt.select(); meldet.textContent = "Bitte den markierten Text selbst kopieren."; }
       }}, "Prompt kopieren"),
       el("details", {}, el("summary", {}, "Prompt ansehen"), prompt)),
@@ -445,12 +538,13 @@ function eigeneSeite(hinweis = "") {
       el("details", {class: "gebiet"}, el("summary", {}, "Keine Datei? Text einfügen"), eingabe,
         el("button", {class: "haupt", onclick: pruefen}, "Prüfen"))),
     vorschau,
-    saetze.length ? el("div", {class: "karte"}, el("strong", {}, "Deine hochgeladenen Dateien"), ...saetze.map(x => el("div", {class: "gebiet"},
-      el("div", {}, `${x.name} (${x.fragen.length})`), el("button", {onclick: async e => {
-        if (!e.target.dataset.sicher) { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich löschen? Nochmal tippen"; return; }
-        if (ablage && !x.offen) try { await ablage.doc(x.id).delete(); } catch { meldet.textContent = "Löschen im Konto fehlgeschlagen."; return; }
-        saetze = saetze.filter(y => y !== x); mitEigenen(); await merkeSaetze(); eigeneSeite("Gelöscht.");
-      }}, "Löschen")))) : "");
+    saetze.length || stoffe.length ? el("div", {class: "karte"}, el("strong", {}, "Deine hochgeladenen Dateien"),
+      ...saetze.map(x => loeschen(`${x.name} (${x.fragen.length})`, async () => {
+        if (ablage && !x.offen) await ablage.doc(x.id).delete();
+        saetze = saetze.filter(y => y !== x); mitEigenen(); await merkeSaetze(); })),
+      ...stoffe.map(x => loeschen(`Lernstoff: ${x.name}`, async () => {
+        if (ablage && !x.offen) await ablage.doc(x.id).delete();
+        stoffe = stoffe.filter(y => y !== x); baueKapitel(); await merkeStoffe(); }))) : "");
 }
 
 const status = f => { const e = stand.q[f.id]; return !e ? "neu" : e.f > 0 && e.s < 2 ? "wiederholen" : "gekonnt"; };
@@ -801,26 +895,51 @@ function nachlesen(f) {
 
 // Details zur Auswertung: Lernstand je Bereich, Fachgebiet und Modul (immer über alle Fragen).
 const prozent = (r, n) => `${r} von ${n} (${Math.round(100 * r / n)} %)`;
-function standBlock(name, liste, fett) {
-  const k = liste.filter(f => status(f) === "gekonnt").length, w = liste.filter(f => status(f) === "wiederholen").length;
-  return el("div", {}, el("div", {}, el(fett ? "strong" : "span", {}, name)),
-    el("div", {class: "balken", "aria-hidden": "true"}, el("span", {style: `width:${100 * k / liste.length}%`}), el("span", {style: `width:${100 * w / liste.length}%`})),
-    el("div", {class: "leise"}, `${k + w} von ${liste.length} bearbeitet · ${k} gekonnt · ${w} wiederholen`));
+// Drei Ebenen: Bereiche → Fachgebiete → Themen. Je Zeile eine Zahl: wie viel Prozent gekonnt.
+const BEREICHE = {A: "Vorsorge", B: "Unfall, Kranken, Pflege", C: "Recht", D: "Hausrat, Wohngebäude", E: "Kfz, Haftpflicht, Rechtsschutz"};
+const zaehle = liste => ({k: liste.filter(f => status(f) === "gekonnt").length, w: liste.filter(f => status(f) === "wiederholen").length});
+const balken = (liste, {k, w}) => el("div", {class: "balken", "aria-hidden": "true"},
+  el("span", {style: `width:${100 * k / liste.length}%`}), el("span", {style: `width:${100 * w / liste.length}%`}));
+function standZeile(name, liste, klick, zeichen) {
+  const z = zaehle(liste);
+  return el("button", {class: "liste stand", onclick: klick},
+    zeichen ? el("span", {class: "buchstabe", "aria-hidden": "true"}, zeichen) : "",
+    el("span", {}, el("span", {class: "oben"}, el("span", {}, name), el("b", {}, Math.round(100 * z.k / liste.length) + " %")),
+      balken(liste, z), el("span", {class: "leise"}, z.w ? `${z.w} zu wiederholen` : z.k ? "nichts zu wiederholen" : "noch nicht begonnen")));
 }
-const ueben = liste => el("button", {onclick: () => beginne(ziehe(Math.min(Math.max(anzahl, 1), liste.length), liste))},
-  `Das üben (${Math.min(Math.max(anzahl, 1), liste.length)} Fragen)`);
-function fachgebiet(name, liste) {
+const uebeKnopf = (text, liste) => {
+  const n = Math.min(Math.max(anzahl, 1), liste.length);
+  return el("button", {class: "haupt abstand-unten", onclick: () => beginne(ziehe(n, liste))}, `${text} (${n} ${n === 1 ? "Frage" : "Fragen"})`);
+};
+function seite(titel, zurueck, ...teile) {
+  zeige(el("div", {class: "kopf"}, el("strong", {}, titel), el("button", {onclick: zurueck}, "Zurück")), ...teile);
+  scrollTo(0, 0);
+}
+function standKopf(liste) {
+  const z = zaehle(liste);
+  return el("div", {class: "karte"}, el("div", {class: "zahlen drei"},
+    ...[[z.k, "gekonnt"], [z.w, "wiederholen"], [liste.length - z.k - z.w, "neu"]].map(([n, t]) => el("div", {}, el("b", {}, String(n)), t))), balken(liste, z));
+}
+function themaSeite(name, liste, zurueck) {
   const module = [...new Set(liste.map(f => f.stapel))].sort((a, b) => a.localeCompare(b, "de", {numeric: true}));
-  return el("div", {class: "gebiet"}, standBlock(name, liste), ueben(liste),
-    el("details", {}, el("summary", {}, "Module anzeigen"), ...module.map(m => {
+  const hier = () => themaSeite(name, liste, zurueck);
+  seite(name, zurueck, standKopf(liste), uebeKnopf("Üben", liste),
+    module.length > 1 ? el("p", {class: "leise"}, "Einzeln üben: Thema antippen.") : "",
+    module.length > 1 ? el("div", {class: "karte"}, ...module.map(m => {
       const teil = liste.filter(f => f.stapel === m);
-      return el("div", {class: "gebiet"}, standBlock(m, teil), ueben(teil));
-    })));
+      return standZeile(m, teil, () => beginne(ziehe(Math.min(Math.max(anzahl, 1), teil.length), teil)));
+    })) : "");
+}
+function bereichSeite(b) {
+  const liste = FRAGEN.filter(f => GEBIETE[gebiet(f)]?.[0] === b);
+  const gebiete = GEBIETE.map((g, i) => [g[1], FRAGEN.filter(f => gebiet(f) === i), g[0]]).filter(x => x[2] === b && x[1].length);
+  seite(BEREICHE[b], details, standKopf(liste), uebeKnopf("Bereich üben", liste),
+    el("div", {class: "karte"}, ...gebiete.map(([name, teil]) => standZeile(name, teil, () => themaSeite(name, teil, () => bereichSeite(b))))));
 }
 function pruefungsListe() {
   const alle = Object.entries(stand.p || {}).sort((a, b) => b[0] - a[0]);
   if (!alle.length) return "";
-  return el("div", {class: "karte"}, el("strong", {}, "Prüfungen und Simulationen"), ...alle.slice(0, 20).map(([t, e]) => {
+  return el("div", {class: "karte"}, ...alle.slice(0, 20).map(([t, e]) => {
     const kopf = `${new Date(+t).toLocaleDateString("de-DE")}, ${e.k || "Simulation"}: ${prozent(e.r, e.n)}${e.ok === undefined ? "" : e.ok ? ", bestanden" : ", nicht bestanden"}`;
     if (!e.g) return el("div", {class: "gebiet"}, el("div", {}, kopf), el("div", {class: "leise"}, "Aufteilung damals noch nicht gespeichert."));
     const summe = idx => idx.reduce((a, i) => [a[0] + (e.g[i]?.[0] || 0), a[1] + (e.g[i]?.[1] || 0)], [0, 0]);
@@ -832,17 +951,119 @@ function pruefungsListe() {
   }));
 }
 function details() {
-  const von = i => FRAGEN.filter(f => gebiet(f) === i), rest = von(-1);
-  zeige(el("div", {class: "kopf"}, el("strong", {}, "Details zur Auswertung"), el("button", {onclick: start}, "Zurück")),
-    el("p", {class: "leise"}, "Grün: gekonnt. Rot: wiederholen. Grau: noch neu. Gezählt werden alle Fragen, auch abgewählte Themen."),
-    ...[..."ABCDE"].map(b => {
+  const rest = FRAGEN.filter(f => gebiet(f) < 0), falsch = FRAGEN.filter(f => status(f) === "wiederholen");
+  const pruefungen = Object.keys(stand.p || {}).length;
+  seite("Auswertung", start,
+    falsch.length ? uebeKnopf("Falsche wiederholen", falsch) : "",
+    el("div", {class: "karte"}, ...Object.entries(BEREICHE).map(([b, name]) => {
       const liste = FRAGEN.filter(f => GEBIETE[gebiet(f)]?.[0] === b);
-      return !liste.length ? "" : el("div", {class: "karte"}, standBlock("Bereich " + b, liste, true),
-        ...GEBIETE.map((g, i) => g[0] === b && von(i).length ? fachgebiet(g[1], von(i)) : ""));
-    }),
-    rest.length ? el("div", {class: "karte"}, fachgebiet("Ohne Fachgebiet", rest)) : "",
-    pruefungsListe());
-  scrollTo(0, 0);
+      return liste.length ? standZeile(name, liste, () => bereichSeite(b), b) : "";
+    }), rest.length ? standZeile("Sonstige", rest, () => themaSeite("Sonstige", rest, details), "+") : ""),
+    el("p", {class: "leise"}, "Prozent = gekonnte Fragen. Grün: gekonnt, Rot: wiederholen, Grau: neu."),
+    pruefungen ? zeile("Prüfungen und Simulationen", String(pruefungen), () => seite("Prüfungen", details, pruefungsListe())) : "");
+}
+
+// Rückblick: die letzten Übungsrunden, um genau diese Fragen noch einmal zu machen.
+const rundenListe = () => Object.entries(stand.r || {}).sort((a, b) => b[0] - a[0]).map(([t, e]) => {
+  const finde = ids => ids.map(id => FRAGEN.find(f => f.id === id)).filter(Boolean);
+  return {t: +t, fragen: finde(e.ids), falsch: finde(e.f), n: e.ids.length, ok: e.ids.length - e.f.length};
+}).filter(x => x.fragen.length);
+const wann = t => new Date(t).toLocaleString("de-DE", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + " Uhr";
+const note = x => { const p = 100 * x.ok / x.n; return p >= 80 ? ["gut", "gut"] : p >= 50 ? ["mittel", "geht so"] : ["schlecht", "schwach"]; };
+// Anfang der Frage als reiner Text für die Liste.
+const nurText = h => { const t = new DOMParser().parseFromString(h.replace(/<br>/g, " "), "text/html").body.textContent; return t.length > 80 ? t.slice(0, 80).trim() + " …" : t; };
+function rundenSeite() {
+  seite("Letzte Runden", start, el("div", {class: "karte"}, ...rundenListe().map(x => {
+    const [art, wort] = note(x);
+    return el("button", {class: "liste", onclick: () => rundeSeite(x)},
+      el("span", {}, el("span", {}, `${x.ok} von ${x.n} richtig`), el("br"), el("span", {class: "leise"}, wann(x.t))),
+      el("span", {class: "schild " + art}, wort));
+  })), el("p", {class: "leise"}, "gut ab 80 %, geht so ab 50 %, darunter schwach."));
+}
+function rundeSeite(x) {
+  const prozentRichtig = Math.round(100 * x.ok / x.n);
+  seite(wann(x.t), rundenSeite,
+    el("div", {class: "karte"}, el("p", {class: "urteil"}, `${x.ok} von ${x.n} richtig (${prozentRichtig} %)`),
+      el("div", {class: "balken", "aria-hidden": "true"}, el("span", {style: `width:${prozentRichtig}%`}), el("span", {style: `width:${100 - prozentRichtig}%`}))),
+    x.falsch.length ? el("button", {class: "haupt abstand-unten", onclick: () => beginne(misch([...x.falsch]))}, `Nur die falschen (${x.falsch.length})`) : "",
+    el("button", {class: "voll", onclick: () => beginne(misch([...x.fragen]))}, `Alle ${x.fragen.length} nochmal`),
+    x.falsch.length ? el("p", {class: "leise"}, "Diese waren falsch:") : "",
+    x.falsch.length ? el("div", {class: "karte"}, ...x.falsch.map(f => el("details", {class: "gebiet"},
+      el("summary", {}, el("span", {}, nurText(f.frage))), el("div", {class: "leise"}, f.stapel), el("div", {html: f.frage}), el("div", {html: f.erklaerung})))) : "");
+}
+
+// Lernstoff: Kapitel aus kurzen Schritten. Was sitzt, wird wie ein Haken gespeichert.
+// KI-Antworten bringen oft Sternchen, Rauten oder Codezäune mit.
+function sauberStoff(text) {
+  return text.replace(/\r|\uFEFF/g, "").replace(/\*\*/g, "").replace(/^[ \t]*(?:#+[ \t]*)?/gm, "").replace(/^```.*$/gm, "");
+}
+function liesStoff(text) {
+  const kapitel = [];
+  let k = null, s = null;
+  for (const z of sauberStoff(text).split("\n")) {
+    let m;
+    if ((m = z.match(/^KAPITEL:\s*(.+)/))) { k = {titel: m[1].trim(), fragen: "", schritte: []}; kapitel.push(k); s = null; }
+    else if (!k) continue;
+    else if ((m = z.match(/^FRAGEN:\s*(.+)/))) k.fragen = m[1].trim();
+    else if ((m = z.match(/^SCHRITT:\s*(.+)/))) { s = {titel: m[1].trim(), schwer: "nein", punkte: [], merke: [], hinweis: []}; s.id = "s:" + kennung(k.titel + s.titel); k.schritte.push(s); }
+    else if (!s) continue;
+    else if ((m = z.match(/^SCHWERPUNKT:\s*(ja|nein|vermutet)/i))) s.schwer = m[1].toLowerCase();
+    else if ((m = z.match(/^-\s+(.+)/))) s.punkte.push({t: m[1], vorher: ""});
+    else if ((m = z.match(/^VORHER:\s*(.+)/)) && s.punkte.length) s.punkte[s.punkte.length - 1].vorher = m[1];
+    else if ((m = z.match(/^(MERKE|HINWEIS):\s*(.+)/))) s[m[1].toLowerCase()].push(m[2]);
+  }
+  return kapitel.filter(x => x.schritte.length);
+}
+// Eingebauter und hochgeladener Lernstoff; ein hochgeladenes Kapitel mit gleichem Titel ersetzt das alte.
+let KAPITEL = [];
+function baueKapitel() {
+  const nach = new Map();
+  for (const k of liesStoff([STOFF, ...stoffe.map(x => x.text)].join("\n\n"))) nach.set(k.titel, k);
+  KAPITEL = [...nach.values()].sort((a, b) => a.titel.localeCompare(b.titel, "de", {numeric: true}));
+}
+baueKapitel();
+async function uebernimmStoff(text) {
+  const t = Date.now();
+  let imKonto = true, i = 0;
+  for (const teil of sauberStoff(text).split(/^(?=KAPITEL:)/m)) {
+    const k = liesStoff(teil)[0];
+    if (!k) continue;
+    for (const alt of stoffe.filter(x => x.name === k.titel)) { if (ablage && !alt.offen) try { await ablage.doc(alt.id).delete(); } catch {} }
+    const x = {id: `s${t}-${i++}`, name: k.titel, text: teil, offen: true};
+    stoffe = [...stoffe.filter(y => y.name !== x.name), x];
+    imKonto = await hochladenStoff(x) && imKonto;
+  }
+  baueKapitel(); await merkeStoffe();
+  eigeneSeite(`${i} Kapitel übernommen. ` + (imKonto ? "In deinem Konto gespeichert." : "Auf diesem Gerät gespeichert."), "stoff");
+}
+const sitzt = k => k.schritte.filter(s => erledigt(s.id)).length;
+const marke = s => s.schwer === "nein" ? "" : el("span", {class: "schild mittel"}, s.schwer === "ja" ? "Schwerpunkt" : "Schwerpunkt vermutet");
+function stoffSeite() {
+  seite("Lernstoff", start, el("p", {class: "leise"}, "Von einer KI zusammengefasst, bitte prüfen. „Ergänzung“ stammt nicht aus deinen Kursunterlagen."), el("div", {class: "karte"}, ...KAPITEL.map(k => zeile(k.titel, `${sitzt(k)}/${k.schritte.length}`, () => kapitelSeite(k)))));
+}
+function kapitelSeite(k) {
+  const offen = k.schritte.findIndex(s => !erledigt(s.id)), passend = k.fragen ? FRAGEN.filter(f => f.stapel === k.fragen || f.stapel.startsWith(k.fragen + " ") || f.stapel.startsWith(k.fragen + ".")) : [];
+  seite(k.titel, stoffSeite,
+    el("button", {class: "haupt abstand-unten", onclick: () => schrittSeite(k, Math.max(offen, 0))}, offen < 0 ? "Nochmal durchgehen" : sitzt(k) ? "Weiterlernen" : "Loslegen"),
+    el("div", {class: "karte"}, ...k.schritte.map((s, i) => el("button", {class: "liste", onclick: () => schrittSeite(k, i)},
+      el("span", {}, `${erledigt(s.id) ? "✓ " : ""}${s.titel}`, s.schwer === "nein" ? "" : el("span", {class: "leise", "aria-label": "Schwerpunkt"}, " ★"))))),
+    el("p", {class: "leise"}, "★ Schwerpunkt (meine Einschätzung), ✓ sitzt."),
+    passend.length ? uebeKnopf("Passende Fragen üben", passend) : "");
+}
+function schrittSeite(k, i) {
+  const s = k.schritte[i];
+  const weiter = gemerkt => {
+    (stand.h ||= {})[s.id] = {on: gemerkt, t: Date.now()}; sichern();
+    i + 1 < k.schritte.length ? schrittSeite(k, i + 1) : kapitelSeite(k);
+  };
+  seite(`Schritt ${i + 1} von ${k.schritte.length}`, () => kapitelSeite(k),
+    el("div", {class: "fortschritt"}, el("i", {style: `width:${100 * (i + 1) / k.schritte.length}%`})),
+    el("div", {class: "karte neu-da"}, marke(s), el("p", {class: "urteil"}, s.titel),
+      el("ul", {}, ...s.punkte.map(p => p.vorher ? el("li", {class: "richtig"}, el("span", {class: "schild gut"}, "✓ Berichtigt"), el("span", {class: "satz"}, p.t), el("span", {class: "vorher"}, "Vorher stand da: " + p.vorher)) : el("li", {}, p.t))),
+      ...s.merke.map(t => el("p", {class: "merke"}, el("strong", {}, "Merke: "), t)),
+      ...s.hinweis.map(t => el("p", {class: "leise"}, "⚠ " + t))),
+    el("button", {class: "haupt abstand-unten", onclick: () => weiter(true)}, "Sitzt ✓"),
+    el("button", {class: "voll", onclick: () => weiter(false)}, "Nochmal ansehen"));
 }
 
 // Startseite mit vier Reitern: Lernen, Prüfung, Mündlich, Mehr.
@@ -864,32 +1085,70 @@ function themenSeite() {
       onchange: e => { e.target.checked ? stapelAus.delete(s) : stapelAus.add(s); themenSeite(); }}), s))));
   scrollTo(0, y);
 }
+// Startseite: zwei Stände, Start-Knopf, Weg zur Prüfung, Kacheln.
+const MODULNAMEN = ["Recht und Vermittler", "Vorsorge", "Kranken, Pflege, Unfall", "Hausrat, Gebäude", "Haftpflicht, Kfz, Rechtsschutz"];
+const modulVon = text => +(text.match(/Modul (\d)/)?.[1] || 0);
+function standFeld(titel, fertig, alle, farbe, klick) {
+  const anteil = alle ? Math.round(100 * fertig / alle) : 0;
+  return el(klick ? "button" : "div", klick ? {class: "feld", onclick: klick} : {class: "feld"},
+    el("span", {class: "leise"}, klick ? titel + " ›" : titel), el("b", {}, anteil + " %"),
+    el("span", {class: "leise"}, `${fertig} von ${alle}`),
+    el("span", {class: "fortschritt"}, el("i", {style: `width:${anteil}%;background:${farbe}`})));
+}
+function checklistenSeite() { seite("Checklisten", start, listenKarte()); }
+function wegSeite() {
+  const module = MODULNAMEN.map((name, i) => {
+    const kapitel = KAPITEL.filter(k => modulVon(k.titel) === i + 1), fragen = FRAGEN.filter(f => modulVon(f.stapel) === i + 1);
+    const schritte = kapitel.reduce((a, k) => a + k.schritte.length, 0), fest = kapitel.reduce((a, k) => a + sitzt(k), 0);
+    const geuebt = fragen.filter(f => status(f) !== "neu").length;
+    return {nr: i + 1, name, kapitel, fragen, schritte, fest, geuebt, fertig: schritte + fragen.length > 0 && fest === schritte && geuebt === fragen.length};
+  });
+  const jetzt = module.find(m => !m.fertig);
+  const punkt = (zeichen, art, inhalt) => el("div", {class: "station " + art}, el("span", {class: "kreis"}, zeichen), el("div", {class: "karte"}, ...inhalt));
+  seite("Dein Weg zur Prüfung", start,
+    ...module.map(m => {
+      const offen = m.kapitel.find(k => sitzt(k) < k.schritte.length);
+      return punkt(m.fertig ? "✓" : String(m.nr), m.fertig ? "fertig" : m === jetzt ? "jetzt" : "", [
+        el("button", {class: "stationkopf", onclick: () => modulSeite(m)}, el("strong", {}, `Modul ${m.nr} · ${m.name}`),
+          el("span", {class: "leise"}, `Lernstoff ${m.fest}/${m.schritte} · Fragen ${m.geuebt}/${m.fragen.length}`)),
+        m === jetzt ? el("button", {class: "haupt", onclick: () => offen ? schrittSeite(offen, Math.max(offen.schritte.findIndex(x => !erledigt(x.id)), 0)) : modulSeite(m)}, "Weiter ▶") : ""]);
+    }),
+    punkt("★", "ziel", [el("button", {class: "stationkopf", onclick: () => zuReiter("pruefung")}, el("strong", {}, "Prüfung üben"), el("span", {class: "leise"}, "Klausuren und Simulation"))]));
+}
+function modulSeite(m) {
+  seite(`Modul ${m.nr}`, wegSeite, el("h1", {}, m.name),
+    el("div", {class: "karte"}, ...m.kapitel.map(k => zeile(k.titel, `${sitzt(k)}/${k.schritte.length}`, () => kapitelSeite(k)))),
+    m.fragen.length ? uebeKnopf("Fragen aus diesem Modul üben", m.fragen) : "");
+}
 function lernReiter() {
   const pool = auswahlPool();
-  const zahl = s => pool.filter(f => status(f) === s).length;
+  const falsch = pool.filter(f => status(f) === "wiederholen");
   const themen = new Set(FRAGEN.map(f => f.stapel)).size;
   const n = Math.min(Math.max(anzahl, 1), pool.length);
-  const anteil = pool.length ? Math.round(100 * (pool.length - zahl("neu")) / pool.length) : 0;
   const eingabe = el("input", {type: "number", min: 1, max: pool.length || 1, value: [10, 20, 30, 50].includes(anzahl) ? "" : anzahl, placeholder: "Zahl", inputmode: "numeric", "aria-label": "Eigene Anzahl",
     onchange: e => { anzahl = parseInt(e.target.value, 10) || 20; start(); }});
+  const schritte = KAPITEL.reduce((a, k) => a + k.schritte.length, 0);
+  const offen = LISTEN.flatMap(l => l.punkte);
   return [
     el("h1", {}, "34d Prüfungstrainer"),
+    el("div", {class: "felder"},
+      schritte ? standFeld("Lernstoff", KAPITEL.reduce((a, k) => a + sitzt(k), 0), schritte, "var(--akzent)", stoffSeite) : "",
+      standFeld("Fragen", pool.filter(f => status(f) !== "neu").length, pool.length, "var(--gut)")),
     el("div", {class: "held"},
-      el("div", {class: "oben"}, el("div", {}, el("strong", {}, "Dein Lernstand"), el("div", {}, `${pool.length - zahl("neu")} von ${pool.length} Fragen bearbeitet`)),
-        el("div", {class: "ring", style: `background:conic-gradient(var(--akzent) 0 ${anteil}%,var(--fill) 0)`}, el("b", {}, anteil + " %"))),
-      el("div", {class: "zahlen"}, ...[["wiederholen", "Wiederholen"], ["gekonnt", "Gekonnt"]]
-        .map(([k, t]) => el("div", {}, el("b", {}, String(zahl(k))), t))),
       el("div", {class: "wahl", role: "group", "aria-label": "Wie viele Fragen?"}, ...[10, 20, 30, 50].map(z =>
         el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
       el("button", {class: "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, `▶ ${n} Fragen starten`),
       anzahl > pool.length ? el("p", {}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
+    KAPITEL.length ? el("button", {class: "liste weg", onclick: wegSeite}, el("span", {}, "Dein Weg zur Prüfung"), el("span", {class: "leise"}, "Modul 1 bis 5")) : "",
     gemerkteProbe() ? el("button", {class: "liste", onclick: () => { probe = gemerkteProbe(); simFrage(); }}, "Laufende Prüfung fortsetzen") : "",
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
-    listenKarte(),
-    el("div", {class: "kacheln"},
-      kachel(["plus", "#ff375f"], "Dokumente hochladen", "", () => eigeneSeite()),
-      themen > 1 ? kachel(["liste", "#34c759"], "Themen auswählen", `${themen - stapelAus.size} von ${themen}`, themenSeite) : "",
-      kachel(["werte", "#5856d6"], "Auswertung", "", details))];
+    el("div", {class: "raster"},
+      offen.length ? kachel(["pruefung", "#34c759"], "Checklisten", `${offen.filter(p => erledigt(p.id)).length} von ${offen.length}`, checklistenSeite) : "",
+      themen > 1 ? kachel(["liste", "#007aff"], "Themen", `${themen - stapelAus.size} von ${themen}`, themenSeite) : "",
+      kachel(["uhr", "#ff9500"], "Wiederholen", `${falsch.length} Fragen`, () => falsch.length && beginne(ziehe(Math.min(Math.max(anzahl, 1), falsch.length), falsch))),
+      kachel(["werte", "#5856d6"], "Auswertung", "Stärken, Lücken", () => details()),
+      kachel(["plus", "#ff375f"], "Dokumente", "hochladen", () => eigeneSeite()),
+      rundenListe().length ? kachel(["mehr", "#8e8e93"], "Letzte Runden", String(rundenListe().length), rundenSeite) : "")];
 }
 function pruefungReiter() {
   const sim = simKarte();
@@ -911,7 +1170,7 @@ async function sicherungSpeichern(meldet) {
   const name = `34d-sicherung-${new Date().toLocaleDateString("sv-SE")}.json`;
   meldet.textContent = "Sicherung wird erstellt …";
   try {
-    await gibDatei(name, new Blob([JSON.stringify({art: "34d-sicherung", t: Date.now(), stand, fragen: eigeneFragen()})], {type: "application/json"}));
+    await gibDatei(name, new Blob([JSON.stringify({art: "34d-sicherung", t: Date.now(), stand, fragen: eigeneFragen(), stoff: stoffe.map(x => ({name: x.name, text: x.text}))})], {type: "application/json"}));
     meldet.textContent = "Gespeichert: " + name;
   } catch (e) { meldet.textContent = e?.code === "declined" ? "Nicht gespeichert (abgebrochen)." : "Speichern hat hier nicht geklappt. Öffne die App im Browser (Safari) und versuche es dort."; }
 }
@@ -926,9 +1185,11 @@ function liesSicherung(text) {
     && Array.isArray(f.optionen) && f.optionen.every(o => /^[A-H]$/.test(o?.[0]) && typeof o[1] === "string")
     && Array.isArray(f.richtig) && f.richtig.every(b => /^[A-H]$/.test(b)))
     .map(f => ({id: f.id, stapel: sauber(f.stapel), frage: sauber(f.frage), optionen: f.optionen.map(([b, t]) => [b, sauber(t)]), richtig: f.richtig, erklaerung: sauber(String(f.erklaerung || ""))}));
-  return {t: Number(d.t) || 0, fragen, stand: {
+  const stoff = (Array.isArray(d.stoff) ? d.stoff : []).filter(x => typeof x?.name === "string" && typeof x.text === "string");
+  return {t: Number(d.t) || 0, fragen, stoff, stand: {
     q: nimm(von.q, e => zahlen(e.f, e.s, e.t)),
     h: nimm(von.h, e => zahlen(e.t)),
+    r: nimm(von.r, e => [e.ids, e.f].every(a => Array.isArray(a) && a.every(i => typeof i === "string"))),
     p: nimm(von.p, e => zahlen(e.r, e.n) && (e.g === undefined || typeof e.g === "object")),
     m: nimm(von.m, e => zahlen(e.t) && Object.values(obj(e.v)).every(v => typeof v === "string"))}};
 }
@@ -942,6 +1203,13 @@ async function sicherungEinspielen(x) {
     (stand[teil] ||= {})[id] = hier || (teil === "q" && e.t <= (stand.reset || 0)) ? {...e, t: jetzt} : e;
   }
   stand.p = {...stand.p, ...x.stand.p};
+  for (const [i, k] of x.stoff.filter(k => !stoffe.some(y => y.name === k.name)).entries()) {
+    const neu = {id: `s${jetzt}-${i}`, name: k.name, text: k.text, offen: true};
+    stoffe.push(neu); await hochladenStoff(neu);
+  }
+  baueKapitel(); await merkeStoffe();
+  // Wiederhergestellte Runden bekommen einen Vermerk, sonst fielen sie beim Abgleich wieder unter das Zurücksetzen.
+  stand.r = stutze({...Object.fromEntries(Object.entries(x.stand.r).map(([t, e]) => [t, +t > (stand.reset || 0) ? e : {...e, zurueck: jetzt}])), ...stand.r});
   await sichern();
   const da = new Set([...(TEILEN ? [] : BASIS), ...eigeneFragen()].map(f => f.id));
   const neu = x.fragen.filter(f => !da.has(f.id) && da.add(f.id));
@@ -984,22 +1252,23 @@ function hilfeReiter() {
   const meldet = el("p", {class: "leise", role: "status"});
   return [el("h1", {}, "Hilfe"), el("p", {class: "leise"}, "Tippe auf ein Thema."), el("div", {class: "karte"},
     thema("Üben", ["Unter „Lernen“ die Anzahl wählen: 10, 20, 30, 50 oder eine eigene Zahl.", "„Fragen starten“ antippen und antworten.",
-      "Nach jeder Antwort kommt die Erklärung.", "Falsch beantwortete Fragen kommen öfter wieder, richtige seltener.", "Mit „Themen auswählen“ übst du nur bestimmte Gebiete."]),
+      "Nach jeder Antwort kommt die Erklärung.", "Falsch beantwortete Fragen kommen öfter wieder, richtige seltener.", "Mit „Themen auswählen“ übst du nur bestimmte Gebiete.", "Unter „Letzte Runden“ machst du genau dieselben Fragen noch einmal."]),
     thema("Prüfung üben", [KLAUSUREN.length ? `Unter „Prüfung“ eine Klausur wählen, mit ${PRUEFUNG_MIN} Minuten oder ohne Zeit.` : "",
       "Die Prüfungssimulation mischt Fragen aus allen Gebieten.", "Die Auswertung kommt erst am Ende.",
       "Bestanden-Regel in der App: 4 von 5 Bereichen mindestens 50 %, jeder mindestens 30 %. Bitte im Kurs bestätigen lassen."]),
+    KAPITEL.length ? thema("Lernstoff", ["Unter „Lernen“ ganz oben auf „Lernstoff“ tippen und ein Kapitel wählen.", "„Dein Weg zur Prüfung“ zeigt Modul 1 bis 5 der Reihe nach.", "Schritt für Schritt lesen: „Sitzt ✓“ oder „Nochmal ansehen“.",
+      "★ ist eine Einschätzung, was wichtig ist.", "Grün „Berichtigt“: richtige Angabe, darunter steht, was vorher da stand.", "⚠ weist auf offene oder mögliche Fehler in den Folien hin.", "Am Ende „Passende Fragen üben“.", "Zusammengefasst aus den Folien. Nur die markierten Stellen wurden am Gesetz geprüft."]) : "",
     MUENDLICH ? thema("Mündliche Prüfung", ["Unten auf „Mündlich“ tippen.", "Fall öffnen und Felder ausfüllen. Das wird automatisch gespeichert.",
       "Fertige Fälle markieren.", "„Als PDF speichern“ zum Ausdrucken."]) : "",
-    thema("Dokumente hochladen", ["„Prompt kopieren“ (Knopf unten).", "In Claude oder einer anderen KI dein PDF oder Foto anhängen, den Prompt einfügen und absenden.",
-      "Die Datei fragen.txt, die die KI erstellt, auf deinem Gerät sichern.", "Unter „Lernen“ auf „Dokumente hochladen“ tippen, dann „Datei von der KI laden“.",
-      "Vorschau mit dem Original vergleichen und „übernehmen“.", "Ohne Datei: den Text der KI unter „Keine Datei? Text einfügen“ einsetzen.",
-      "Rechenaufgaben ohne Antwortauswahl gehen nicht."],
+    thema("Dokumente hochladen", ["Unter „Lernen“ auf „Dokumente“ tippen.", "Wählen, was du hast: „Fragen“ oder „PowerPoint / Folien“.", "„Prompt kopieren“, in der KI dein Dokument anhängen und den Prompt einfügen.",
+      "Die Datei der KI auf deinem Gerät sichern, dann „Datei von der KI laden“.", "Vorschau mit dem Original vergleichen und „übernehmen“.", "Aus Fragen werden Übungsfragen, aus Folien wird Lernstoff.",
+      "Ohne Datei: den Text der KI unter „Keine Datei? Text einfügen“ einsetzen.", "Rechenaufgaben ohne Antwortauswahl gehen nicht."],
       el("div", {class: "reihe"}, el("button", {onclick: async () => {
-        try { await navigator.clipboard.writeText(PROMPT); meldet.textContent = "Prompt kopiert."; }
+        try { await navigator.clipboard.writeText(PROMPT); meldet.textContent = "Prompt für Fragen kopiert."; }
         catch { meldet.textContent = "Kopieren ging nicht. Öffne „Dokumente hochladen“ und dort „Prompt ansehen“."; }
-      }}, "Prompt kopieren"), el("button", {onclick: () => eigeneSeite()}, "Dokumente hochladen")), meldet),
+      }}, "Prompt für Fragen"), el("button", {onclick: () => eigeneSeite("", "stoff")}, "Prompt für Folien")), meldet),
     thema("Sicherung", ["Unter „Mehr“ auf „Sicherung speichern“ tippen.", "Die Datei in „Dateien“ ablegen, am besten in iCloud oder Google Drive.",
-      "Zurückholen: „Sicherung laden“, Datei wählen, „Wiederherstellen“.", "Gesichert werden Lernstand, Fall-Notizen, Haken, Ergebnisse und eigene Fragen."]),
+      "Zurückholen: „Sicherung laden“, Datei wählen, „Wiederherstellen“.", "Gesichert werden Lernstand, Fall-Notizen, Haken, Ergebnisse, eigene Fragen und eigener Lernstoff."]),
     thema("Speichern und zweites Gerät", TEILEN ? ["Deine Fragen liegen auf diesem Gerät.", "Für ein zweites Gerät: Sicherung speichern und dort laden."]
       : ["Am iPhone und iPad mit demselben Claude-Konto anmelden, dann ist der Lernstand auf beiden.", "Unter „Mehr“ steht unten, wo gespeichert wird."]),
     thema("Wenn etwas nicht klappt", ["Seite neu laden.", "Speichern einer Datei klappt nicht: die App in Safari öffnen.",
@@ -1021,7 +1290,7 @@ const REITER = [["lernen", "Lernen", lernReiter], ["pruefung", "Prüfung", pruef
   ["muendlich", "Mündlich", muendlichReiter], ["mehr", "Mehr", mehrReiter], ["hilfe", "Hilfe", hilfeReiter]].filter(r => r[0] !== "muendlich" || MUENDLICH);
 function start() {
   clearInterval(uhr);
-  if (TEILEN && !FRAGEN.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte(), eigeneKarte());
+  if (TEILEN && !FRAGEN.length && !KAPITEL.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte(), eigeneKarte());
   // Wird nur derselbe Reiter neu gezeichnet, bleibt die Scrollposition.
   const y = gezeigt === reiter && app.querySelector("nav.leiste") ? scrollY : 0;
   gezeigt = reiter;
@@ -1048,7 +1317,7 @@ function konfetti(ziel, menge = 36) {
 }
 const HAKEN = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-function beginne(fragen) { runde = {fragen, i: 0, falsch: [], serie: 0}; frage(); }
+function beginne(fragen) { runde = {fragen, i: 0, falsch: [], serie: 0, t: Date.now()}; frage(); }
 
 function frage() {
   const f = runde.fragen[runde.i], wahl = new Set(), mehrfach = f.richtig.length > 1;
@@ -1066,6 +1335,8 @@ function frage() {
     stand.q[f.id] = {f: e.f + (ok ? 0 : 1), s: ok ? e.s + 1 : 0, t: Date.now()};
     sichern();
     if (!ok) runde.falsch.push(f);
+    stand.r = stutze({...stand.r, [runde.t]: {ids: runde.fragen.slice(0, runde.i + 1).map(x => x.id), f: runde.falsch.map(x => x.id)}});
+    sichern();
     runde.serie = ok ? runde.serie + 1 : 0;
     knoepfe.forEach((k, i) => {
       const b = f.optionen[i][0], soll = f.richtig.includes(b), ist = wahl.has(b);
@@ -1104,7 +1375,8 @@ function ende() {
   zeige(el("h1", {}, "Ergebnis"),
     el("div", {class: "karte neu-da"}, ring, el("p", {class: "urteil"}, `${ok} von ${n} richtig`),
       falsch.length ? "Falsche Fragen kommen jetzt häufiger dran, richtige seltener." : "Alles richtig."),
-    ...(falsch.length ? [el("button", {class: "haupt", onclick: () => beginne(misch([...falsch]))}, `${falsch.length} falsche jetzt wiederholen`)] : []),
+    ...(falsch.length ? [el("button", {class: "haupt abstand-unten", onclick: () => beginne(misch([...falsch]))}, `${falsch.length} falsche jetzt wiederholen`)] : []),
+    el("button", {onclick: () => beginne(misch([...runde.fragen]))}, `Alle ${n} Fragen nochmal`),
     el("div", {class: "reihe"}, el("button", {onclick: start}, "Zur Übersicht")));
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const ab = performance.now(), lauf = t => { const a = Math.min((t - ab) / 900, 1); male(prozent * (1 - (1 - a) ** 3)); if (a < 1) requestAnimationFrame(lauf); };
