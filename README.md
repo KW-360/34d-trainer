@@ -4,7 +4,7 @@ Lern-App zur §34d-Prüfung, **ohne Fragen**: https://kw-360.github.io/34d-train
 
 ## So geht's (iPhone / iPad)
 1. Link in Safari öffnen, dann **Teilen → Zum Home-Bildschirm**.
-2. In der App **Dokumente hochladen**: „Fragen“ (`.txt`, `.tsv`) oder „PowerPoint / Folien“ (Lernstoff als `.txt`).
+2. **Paket oder Dateien laden**: ein Paket (ZIP), mehrere Dateien auf einmal oder die Sicherung.
    Eigene Unterlagen: Prompt kopieren, eine KI macht daraus eine Datei, diese Datei laden.
 3. Weitere Erklärungen stehen in der App unter **Hilfe**.
 

@@ -331,8 +331,8 @@ function lies(text, name) {
   return {fragen, fehler};
 }
 // Ein Thema mit gleichem Namen wird ersetzt, so lassen sich Tabellen austauschen.
-async function ladeDateien(dateien) {
-  const zeilen = [];
+async function ladeDateien(dateien, vorweg = "") {
+  const zeilen = vorweg ? [vorweg.trim()] : [];
   for (const d of dateien) {
     try {
       const {fragen, fehler} = d.fertig ? {fragen: d.fertig, fehler: 0} : liesPaket(await d.text(), d.name);
@@ -353,10 +353,49 @@ function ladeKarte() {
     else { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich alle Fragen entfernen? Nochmal tippen"; }
   }}, "Alle Fragen entfernen");
   return el("div", {class: "karte"},
-    el("p", {}, FRAGEN.length ? `${FRAGEN.length} Fragen auf diesem Gerät.` : "Noch keine Fragen. Wähle deine .tsv-Dateien aus, auch mehrere auf einmal."),
-    el("label", {class: "laden"}, "Fragen laden", el("input", {type: "file", multiple: true, hidden: true, onchange: e => ladeDateien([...e.target.files])})),
+    el("p", {}, FRAGEN.length ? `${FRAGEN.length} Fragen auf diesem Gerät.` : "Noch nichts geladen. Wähle dein Paket (ZIP), mehrere Dateien auf einmal oder deine Sicherung."),
+    el("label", {class: "laden"}, "Paket oder Dateien laden", el("input", {type: "file", multiple: true, hidden: true, accept: DATEIARTEN, onchange: e => eigeneSeite("", "fragen", [...e.target.files])})),
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
     FRAGEN.length ? el("div", {class: "reihe"}, entfernen) : "");
+}
+
+// ZIP ohne Zusatzbibliothek: Verzeichnis am Ende lesen, Einträge einzeln entpacken.
+async function entpacke(datei) {
+  const roh = new Uint8Array(await datei.arrayBuffer()), v = new DataView(roh.buffer);
+  let e = roh.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("kein ZIP");
+  const aus = [];
+  let p = v.getUint32(e + 16, true), summe = 0;
+  for (let n = v.getUint16(e + 10, true); n > 0; n--) {
+    const art = v.getUint16(p + 10, true), lang = v.getUint32(p + 20, true), gross = v.getUint32(p + 24, true);
+    const nl = v.getUint16(p + 28, true), ort = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(roh.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    if (/(^|\/)(__MACOSX|\.)/.test(name) || !/\.(txt|md|tsv|json)$/i.test(name)) continue;
+    if ((summe += gross) > 30e6) throw new Error("zu groß");
+    const ab = ort + 30 + v.getUint16(ort + 26, true) + v.getUint16(ort + 28, true), teil = roh.subarray(ab, ab + lang);
+    const text = art === 0 ? new TextDecoder().decode(teil)
+      : await new Response(new Blob([teil]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    aus.push({name, text});
+  }
+  return aus;
+}
+// Jede Datei verrät selbst, was sie ist: Sicherung, Lernstoff, Fragen oder nur zum Lesen.
+function erkenne(dateien) {
+  const x = {fragen: [], stoff: [], sicherungen: [], andere: 0, fehler: []}, ids = new Set();
+  for (const d of dateien) {
+    const text = d.text.replace(/\uFEFF/g, "");
+    if (/^\s*\{/.test(text)) { try { x.sicherungen.push(liesSicherung(text)); } catch { x.andere++; } }
+    else if (/^KAPITEL:/m.test(sauberStoff(text))) x.stoff.push(text);
+    else {
+      const {fragen, fehler} = liesText(text);
+      for (const f of fragen) if (!ids.has(f.id)) { ids.add(f.id); x.fragen.push(f); }
+      x.fehler.push(...fehler);
+      if (!fragen.length && !fehler.length) x.andere++;
+    }
+  }
+  return x;
 }
 
 // Eigene Fragen: ein PDF wird von einer KI in ein einfaches Textformat gebracht und hier eingefügt.
@@ -473,8 +512,8 @@ async function holeSaetze() {
   for (const x of offen) await hochladen(x);
   mitEigenen(); merkeSaetze();
 }
-async function uebernimm(fragen) {
-  if (TEILEN) return ladeDateien([{name: "Eingefügt.tsv", fertig: fragen}]);
+async function uebernimm(fragen, vorweg = "") {
+  if (TEILEN) return ladeDateien([{name: "Übernommen", fertig: fragen}], vorweg);
   const t = Date.now();
   let imKonto = true;
   for (let i = 0; i < fragen.length; i += 100) {          // kleine Pakete, damit ein Dokument nicht zu groß wird
@@ -484,13 +523,14 @@ async function uebernimm(fragen) {
     imKonto = await hochladen(satz) && imKonto;
   }
   mitEigenen(); await merkeSaetze();
-  eigeneSeite(`${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} übernommen. ` + (imKonto ? "In deinem Konto gespeichert." : "Nur auf diesem Gerät gespeichert."));
+  eigeneSeite(vorweg + `${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} übernommen. ` + (imKonto ? "In deinem Konto gespeichert." : "Nur auf diesem Gerät gespeichert."));
 }
 const eigeneKarte = () => el("div", {class: "karte"}, el("button", {class: "haupt", onclick: () => eigeneSeite()}, "Dokumente hochladen"));
+const DATEIARTEN = ".zip,.txt,.md,.tsv,.json,text/*,application/zip,application/json";
 const ARTEN = {
   fragen: {knopf: "Fragen", prompt: PROMPT, was: "ein PDF oder Foto mit Prüfungsfragen", datei: "fragen.txt"},
   stoff: {knopf: "PowerPoint / Folien", prompt: PROMPT_STOFF, was: "deine PowerPoint oder das Folien-PDF", datei: "lernstoff.txt"}};
-function eigeneSeite(hinweis = "", art = "fragen") {
+function eigeneSeite(hinweis = "", art = "fragen", dateien = null) {
   const a = ARTEN[art];
   const prompt = el("textarea", {class: "prompt", rows: 8, readonly: "", "aria-label": "Prompt"});
   prompt.value = a.prompt;
@@ -498,22 +538,33 @@ function eigeneSeite(hinweis = "", art = "fragen") {
   const eingabe = el("textarea", {class: "prompt", rows: 8, id: "einfuegen", "aria-label": "Antwort der KI", placeholder: "Hier die Antwort der KI einfügen"});
   const vorschau = el("div", {});
   eingabe.oninput = () => vorschau.replaceChildren();
-  // Die Datei selbst verrät, was sie ist: Lernstoff hat KAPITEL-Zeilen.
-  const pruefen = () => {
-    if (/^KAPITEL:/m.test(sauberStoff(eingabe.value))) {
-      const kapitel = liesStoff(eingabe.value);
-      return vorschau.replaceChildren(el("div", {class: "karte"},
-        el("p", {class: "urteil"}, `${kapitel.length} Kapitel Lernstoff erkannt`),
-        ...kapitel.map(k => el("p", {}, `${k.titel}: ${k.schritte.length} Schritte`)),
-        kapitel.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; uebernimmStoff(eingabe.value); }}, "Lernstoff übernehmen") : ""));
-    }
-    const {fragen, fehler} = liesText(eingabe.value);
+  const zeigeVorschau = x => {
+    const kapitel = x.stoff.flatMap(liesStoff);
+    const was = [x.fragen.length ? `${x.fragen.length} ${x.fragen.length === 1 ? "Frage" : "Fragen"}` : "", kapitel.length ? `${kapitel.length} Kapitel Lernstoff` : "",
+      ...x.sicherungen.map(k => `Sicherung vom ${new Date(k.t).toLocaleDateString("de-DE")}`)].filter(Boolean);
+    const probe = x.fragen.slice(0, 30);
     vorschau.replaceChildren(el("div", {class: "karte"},
-      el("p", {class: "urteil"}, `${fragen.length} ${fragen.length === 1 ? "Frage" : "Fragen"} erkannt`),
-      ...fehler.map(x => el("p", {style: "color:var(--schlecht)"}, "Nicht übernommen: " + x)),
-      ...fragen.map(f => el("details", {class: "gebiet"}, el("summary", {html: f.frage.slice(0, 90).replace(/<[^>]*$/, "")}), el("div", {html: f.frage}),
+      el("p", {class: "urteil"}, was.length ? was.join(", ") + " erkannt" : "Nichts zum Laden erkannt"),
+      x.andere ? el("p", {class: "leise"}, `${x.andere} ${x.andere === 1 ? "Datei ist" : "Dateien sind"} nur zum Lesen und ${x.andere === 1 ? "wird" : "werden"} nicht geladen.`) : "",
+      x.sicherungen.length ? el("p", {class: "leise"}, "Bei Unterschieden gilt die Sicherung.") : "",
+      was.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; e.target.textContent = "Einen Moment …"; uebernimmAlles(x, art); }}, "Alles übernehmen") : "",
+      ...x.fehler.slice(0, 10).map(f => el("p", {style: "color:var(--schlecht)"}, "Nicht übernommen: " + f)),
+      x.fehler.length > 10 ? el("p", {}, `… und ${x.fehler.length - 10} weitere.`) : "",
+      ...kapitel.map(k => el("p", {}, `${k.titel}: ${k.schritte.length} Schritte`)),
+      ...probe.map(f => el("details", {class: "gebiet"}, el("summary", {html: f.frage.slice(0, 90).replace(/<[^>]*$/, "")}), el("div", {html: f.frage}),
         ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))), el("div", {html: f.erklaerung}))),
-      fragen.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; uebernimm(fragen); }}, `${fragen.length} übernehmen`) : ""));
+      x.fragen.length > probe.length ? el("p", {class: "leise"}, `Gezeigt sind die ersten ${probe.length} Fragen.`) : ""));
+  };
+  const pruefen = () => zeigeVorschau(erkenne([{name: "Text", text: eingabe.value}]));
+  const oeffne = async liste => {
+    meldet.textContent = "Dateien werden gelesen …";
+    const texte = [], kaputt = [];
+    for (const d of liste) {
+      try { texte.push(...(/\.zip$/i.test(d.name) ? await entpacke(d) : [{name: d.name, text: await d.text()}])); }
+      catch { kaputt.push(d.name); }
+    }
+    meldet.textContent = kaputt.length ? "Konnte nicht gelesen werden: " + kaputt.join(", ") : "";
+    zeigeVorschau(erkenne(texte));
   };
   const loeschen = (name, weg) => el("div", {class: "gebiet"}, el("div", {}, name), el("button", {onclick: async e => {
     if (!e.target.dataset.sicher) { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich löschen? Nochmal tippen"; return; }
@@ -532,9 +583,9 @@ function eigeneSeite(hinweis = "", art = "fragen") {
       el("details", {}, el("summary", {}, "Prompt ansehen"), prompt)),
     meldet,
     el("div", {class: "karte"},
-      el("label", {class: "laden"}, "Datei von der KI laden", el("input", {type: "file", hidden: true, multiple: true, accept: ".txt,.md,.tsv,text/*", onchange: async e => {
-        const texte = await Promise.all([...e.target.files].map(d => d.text()));
-        eingabe.value = texte.join("\n").replace(/\uFEFF/g, ""); e.target.value = ""; pruefen(); }})),
+      el("label", {class: "laden"}, "Paket oder Dateien laden", el("input", {type: "file", hidden: true, multiple: true, accept: DATEIARTEN, onchange: e => {
+        const liste = [...e.target.files]; e.target.value = ""; oeffne(liste); }})),
+      el("p", {class: "leise"}, "Ein ganzes Paket (ZIP), mehrere Dateien auf einmal oder deine Sicherung."),
       el("details", {class: "gebiet"}, el("summary", {}, "Keine Datei? Text einfügen"), eingabe,
         el("button", {class: "haupt", onclick: pruefen}, "Prüfen"))),
     vorschau,
@@ -545,6 +596,7 @@ function eigeneSeite(hinweis = "", art = "fragen") {
       ...stoffe.map(x => loeschen(`Lernstoff: ${x.name}`, async () => {
         if (ablage && !x.offen) await ablage.doc(x.id).delete();
         stoffe = stoffe.filter(y => y !== x); baueKapitel(); await merkeStoffe(); }))) : "");
+  if (dateien) oeffne(dateien);
 }
 
 const status = f => { const e = stand.q[f.id]; return !e ? "neu" : e.f > 0 && e.s < 2 ? "wiederholen" : "gekonnt"; };
@@ -1034,7 +1086,14 @@ async function uebernimmStoff(text) {
     imKonto = await hochladenStoff(x) && imKonto;
   }
   baueKapitel(); await merkeStoffe();
-  eigeneSeite(`${i} Kapitel übernommen. ` + (imKonto ? "In deinem Konto gespeichert." : "Auf diesem Gerät gespeichert."), "stoff");
+  return `${i} Kapitel Lernstoff übernommen. ` + (imKonto ? "" : "Nur auf diesem Gerät gespeichert. ");
+}
+async function uebernimmAlles(x, art) {
+  for (const sicherung of x.sicherungen) await sicherungEinspielen(sicherung);
+  let vorweg = x.sicherungen.length ? "Sicherung geladen. " : "";
+  if (x.stoff.length) vorweg += await uebernimmStoff(x.stoff.join("\n\n"));
+  if (x.fragen.length) return uebernimm(x.fragen, vorweg);
+  eigeneSeite(vorweg, art);
 }
 const sitzt = k => k.schritte.filter(s => erledigt(s.id)).length;
 const marke = s => s.schwer === "nein" ? "" : el("span", {class: "schild mittel"}, s.schwer === "ja" ? "Schwerpunkt" : "Schwerpunkt vermutet");
@@ -1261,7 +1320,7 @@ function hilfeReiter() {
     MUENDLICH ? thema("Mündliche Prüfung", ["Unten auf „Mündlich“ tippen.", "Fall öffnen und Felder ausfüllen. Das wird automatisch gespeichert.",
       "Fertige Fälle markieren.", "„Als PDF speichern“ zum Ausdrucken."]) : "",
     thema("Dokumente hochladen", ["Unter „Lernen“ auf „Dokumente“ tippen.", "Wählen, was du hast: „Fragen“ oder „PowerPoint / Folien“.", "„Prompt kopieren“, in der KI dein Dokument anhängen und den Prompt einfügen.",
-      "Die Datei der KI auf deinem Gerät sichern, dann „Datei von der KI laden“.", "Vorschau mit dem Original vergleichen und „übernehmen“.", "Aus Fragen werden Übungsfragen, aus Folien wird Lernstoff.",
+      "Die Datei der KI auf deinem Gerät sichern, dann „Paket oder Dateien laden“.", "Geht auch mit einem ganzen Paket (ZIP) oder mehreren Dateien auf einmal.", "Vorschau ansehen und „Alles übernehmen“.", "Aus Fragen werden Übungsfragen, aus Folien wird Lernstoff.",
       "Ohne Datei: den Text der KI unter „Keine Datei? Text einfügen“ einsetzen.", "Rechenaufgaben ohne Antwortauswahl gehen nicht."],
       el("div", {class: "reihe"}, el("button", {onclick: async () => {
         try { await navigator.clipboard.writeText(PROMPT); meldet.textContent = "Prompt für Fragen kopiert."; }
