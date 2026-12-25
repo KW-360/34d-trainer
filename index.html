@@ -817,7 +817,7 @@ function simFrage() {
     if (e.target.dataset.sicher) return simEnde();
     e.target.dataset.sicher = 1;
     e.target.textContent = leer ? `${leer} ohne Antwort. Trotzdem abgeben? Nochmal tippen` : "Wirklich abgeben? Nochmal tippen";
-  }}, "Prüfung abgeben");
+  }}, /^Test Modul/.test(probe.titel) ? "Test abgeben" : "Prüfung abgeben");
   zeige(
     el("div", {class: "kopf"}, el("span", {class: "leise"}, `Frage ${probe.i + 1} von ${probe.fragen.length}`), anzeige,
       el("button", {onclick: start}, "Verlassen")),
@@ -839,6 +839,7 @@ function simEnde(abgelaufen) {
     stand.q[f.id] = {f: e.f + (ok ? 0 : 1), s: ok ? e.s + 1 : 0, t: jetzt};
   }
   const richtig = fragen.filter(stimmt).length;
+  if (/^Test Modul \d$/.test(titel)) return testEnde(titel, fragen, antworten, stimmt, richtig, von);
   // Ein Urteil gibt es nur für volle Prüfungen (118 Fragen).
   const teile = [..."ABCDE"].map(b => fragen.filter(f => GEBIETE[gebiet(f)][0] === b)).map(t => [t.filter(stimmt).length, t.length]);
   const ok = fragen.length === VOLL ? istBestanden(teile) : undefined;
@@ -866,6 +867,31 @@ function simEnde(abgelaufen) {
       ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))),
       el("div", {html: f.erklaerung}), nachlesen(f))),
     el("button", {class: "haupt", onclick: start}, "Zur Übersicht"));
+}
+
+// Ergebnis eines Modultests: nach Themen statt nach Prüfungsbereichen.
+function testEnde(titel, fragen, antworten, stimmt, richtig, von) {
+  const je = {};
+  for (const f of fragen) { const x = je[gebiet(f)] ||= [0, 0]; x[0] += stimmt(f) ? 1 : 0; x[1]++; }
+  (stand.p ||= {})[von] = {r: richtig, n: fragen.length, k: titel, g: je};
+  try { localStorage.removeItem(PKEY); } catch {}
+  probe = null; sichern();
+  const gut = 2 * richtig >= fragen.length;
+  if (richtig >= .8 * fragen.length) setTimeout(() => konfetti(null, 140), 150);
+  const themen = [...new Set(fragen.map(f => f.stapel))].sort((a, b) => a.localeCompare(b, "de", {numeric: true}));
+  zeige(el("h1", {}, `Ergebnis ${titel}`),
+    el("div", {class: "karte"}, el("p", {class: "urteil"}, `${richtig} von ${fragen.length} richtig (${Math.round(100 * richtig / fragen.length)} %)`),
+      el("p", {class: "urteil"}, gut ? "Sitzt" : "Nochmal üben"), el("p", {class: "leise"}, "„Sitzt“ ab 50 % richtig.")),
+    el("div", {class: "karte"}, el("table", {}, ...themen.map(t => { const l = fragen.filter(f => f.stapel === t);
+      return el("tr", {}, el("td", {}, t.replace(/^Eigene: /, "")), el("td", {}, `${l.filter(stimmt).length} von ${l.length}`)); }))),
+    ...fragen.map((f, i) => stimmt(f) ? "" : el("details", {class: "karte"},
+      el("summary", {}, `Frage ${i + 1}: ${antworten[f.id] ? "falsch" : "nicht beantwortet"}`),
+      el("div", {html: f.frage}),
+      el("p", {}, `Deine Antwort: ${(antworten[f.id] || []).slice().sort().join(", ") || "keine"}`),
+      ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))),
+      el("div", {html: f.erklaerung}), nachlesen(f))),
+    el("button", {class: "haupt", onclick: wegSeite}, "Zurück zum Weg"));
+  scrollTo(0, 0);
 }
 
 // Mündliche Prüfung: Fälle vorbereiten, speichern, als PDF ausgeben.
@@ -1254,8 +1280,23 @@ function wegSeite() {
     }),
     punkt("★", "ziel", [el("button", {class: "stationkopf", onclick: () => zuReiter("pruefung")}, el("strong", {}, "Prüfung üben"), el("span", {class: "leise"}, "Klausuren und Simulation"))]));
 }
+const TEST_N = 20;                    // Fragen je Modultest
+const testName = nr => `Test Modul ${nr}`;
+const testErgebnisse = nr => Object.entries(stand.p || {}).filter(([, e]) => e.k === testName(nr)).sort((a, b) => b[0] - a[0]);
+function testKarte(m) {
+  if (!m.fragen.length) return "";
+  const n = Math.min(TEST_N, m.fragen.length), letzter = testErgebnisse(m.nr)[0]?.[1];
+  return el("div", {class: "karte"}, el("strong", {}, `Test zu Modul ${m.nr}`),
+    el("p", {class: "leise"}, `${n} Fragen, Auswertung am Ende.` + (letzter ? ` Letztes Mal: ${letzter.r} von ${letzter.n} richtig.` : "")),
+    el("button", {class: "haupt", onclick: () => {
+      // Eine offene Prüfung nicht stillschweigend überschreiben.
+      const offen = gemerkteProbe();
+      if (offen && !confirm("Eine angefangene Prüfung wird dabei verworfen. Test starten?")) return;
+      starte(ziehe(n, m.fragen), 0, testName(m.nr));
+    }}, "Test starten"));
+}
 function modulSeite(m) {
-  seite(`Modul ${m.nr}`, wegSeite, el("h1", {}, m.name),
+  seite(`Modul ${m.nr}`, wegSeite, el("h1", {}, m.name), testKarte(m),
     el("div", {class: "karte"}, ...m.kapitel.map(k => zeile(k.titel, `${sitzt(k)}/${k.schritte.length}`, () => kapitelSeite(k)))),
     m.fragen.length ? uebeKnopf("Fragen aus diesem Modul üben", m.fragen) : "");
 }
