@@ -109,6 +109,11 @@ main>button.option{margin-bottom:10px}
 @media (max-width:520px){.option{flex-wrap:wrap}.option>span:not(.marke){flex:1;min-width:0}.marke{width:100%;text-align:right}}
 
 /* Effekte */
+@keyframes rufen{50%{box-shadow:0 0 0 9px transparent}from{box-shadow:0 0 0 0 var(--akzent)}to{box-shadow:0 0 0 0 transparent}}
+.ruf{border:3px solid var(--akzent);animation:rufen 1.6s ease-out infinite}
+button.haupt.ruf{border-color:#fff;outline:3px solid var(--akzent)}
+label.laden.ruf{background:var(--akzent);color:#fff;border-color:#fff;outline:3px solid var(--akzent);margin:6px 3px}
+button.nebenbei{display:block;margin:10px auto 0;background:none;color:var(--akzent)}
 @keyframes auftauchen{from{opacity:0;transform:translateY(10px)}}
 @keyframes hupf{35%{transform:scale(1.045)}65%{transform:scale(.99)}}
 @keyframes wackel{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
@@ -357,7 +362,7 @@ function ladeKarte() {
   }}, "Alle Fragen entfernen");
   return el("div", {class: "karte"},
     el("p", {}, FRAGEN.length ? `${FRAGEN.length} Fragen auf diesem Gerät.` : "Noch nichts geladen. Wähle dein Paket (ZIP), mehrere Dateien auf einmal oder deine Sicherung."),
-    el("label", {class: "laden"}, "Paket oder Dateien laden", el("input", {type: "file", multiple: true, hidden: true, accept: DATEIARTEN, onchange: e => eigeneSeite("", "fragen", [...e.target.files])})),
+    el("label", {class: "laden"}, "Paket oder Dateien laden", el("input", {type: "file", multiple: true, hidden: true, accept: DATEIARTEN, onchange: e => ladeUndZeige([...e.target.files])})),
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
     FRAGEN.length ? el("div", {class: "reihe"}, entfernen) : "");
 }
@@ -578,7 +583,7 @@ async function holeSaetze() {
   mitEigenen(); merkeSaetze();
 }
 async function uebernimm(fragen, vorweg = "") {
-  if (TEILEN) return ladeDateien([{name: "Übernommen", fertig: fragen}], vorweg);
+  if (TEILEN) return ladeDateien([{name: "✓ Fertig", fertig: fragen}]);
   const t = Date.now();
   let imKonto = true;
   for (let i = 0; i < fragen.length; i += 100) {          // kleine Pakete, damit ein Dokument nicht zu groß wird
@@ -595,44 +600,46 @@ const DATEIARTEN = ".zip,.txt,.md,.tsv,.json,text/*,application/zip,application/
 const ARTEN = {
   fragen: {knopf: "Fragen", prompt: PROMPT, was: "ein PDF oder Foto mit Prüfungsfragen", datei: "fragen.txt"},
   stoff: {knopf: "PowerPoint / Folien", prompt: PROMPT_STOFF, was: "deine PowerPoint oder das Folien-PDF", datei: "lernstoff.txt"}};
-function eigeneSeite(hinweis = "", art = "fragen", dateien = null) {
+// Nach der Dateiwahl kommt sofort eine eigene Seite, der Knopf zum Übernehmen steht oben.
+const ladeKopf = art => el("div", {class: "kopf"}, el("strong", {}, "Dateien laden"), el("button", {onclick: () => TEILEN ? start() : eigeneSeite("", art)}, "Zurück"));
+async function ladeUndZeige(liste, art = "fragen") {
+  zeige(ladeKopf(art), el("p", {class: "leise", role: "status"}, "Dateien werden gelesen …"));
+  const texte = [], kaputt = [];
+  for (const d of liste) {
+    try { texte.push(...(/\.zip$/i.test(d.name) ? await entpacke(d) : [{name: d.name, text: await d.text()}])); }
+    catch { kaputt.push(d.name); }
+  }
+  bestaetige(erkenne(texte), art, kaputt);
+}
+function bestaetige(x, art, kaputt = []) {
+  const kapitel = x.stoff.flatMap(liesStoff);
+  const was = [x.fragen.length ? `${x.fragen.length} ${x.fragen.length === 1 ? "Frage" : "Fragen"}` : "", kapitel.length ? `${kapitel.length} Kapitel Lernstoff` : "",
+    x.listen.length ? `${x.listen.length} ${x.listen.length === 1 ? "Checkliste" : "Checklisten"}` : "",
+    x.paket?.klausuren.length ? `${x.paket.klausuren.length} Klausuren` : "", x.paket?.muendlich ? `${x.paket.muendlich.faelle.length} mündliche Fälle` : "",
+    ...x.sicherungen.map(k => `Sicherung vom ${new Date(k.t).toLocaleDateString("de-DE")}`)].filter(Boolean);
+  const probe = x.fragen.slice(0, 30);
+  zeige(ladeKopf(art), el("div", {class: "karte"},
+    el("p", {class: "urteil"}, was.length ? was.join(", ") + " erkannt" : "Nichts zum Laden erkannt"),
+    was.length ? el("button", {class: "haupt ruf", onclick: e => { e.target.disabled = true; e.target.classList.remove("ruf"); e.target.textContent = "Einen Moment …"; uebernimmAlles(x, art); }}, "Alles übernehmen") : "",
+    x.sicherungen.length ? el("p", {class: "leise"}, "Bei Unterschieden gilt die Sicherung.") : "",
+    !x.paket && x.andere ? el("p", {class: "leise"}, `${x.andere} ${x.andere === 1 ? "Datei ist" : "Dateien sind"} nur zum Lesen und ${x.andere === 1 ? "wird" : "werden"} nicht geladen.`) : "",
+    kaputt.length ? el("p", {style: "color:var(--schlecht)"}, "Konnte nicht gelesen werden: " + kaputt.join(", ")) : "",
+    ...x.fehler.slice(0, 10).map(f => el("p", {style: "color:var(--schlecht)"}, "Nicht übernommen: " + f)),
+    x.fehler.length > 10 ? el("p", {}, `… und ${x.fehler.length - 10} weitere.`) : ""),
+    probe.length || kapitel.length ? el("details", {class: "karte"}, el("summary", {}, "Vorher ansehen"),
+      ...kapitel.map(k => el("p", {}, `${k.titel}: ${k.schritte.length} Schritte`)),
+      ...probe.map(f => el("details", {class: "gebiet"}, el("summary", {html: f.frage.slice(0, 90).replace(/<[^>]*$/, "")}), el("div", {html: f.frage}),
+        ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))), el("div", {html: f.erklaerung}))),
+      x.fragen.length > probe.length ? el("p", {class: "leise"}, `Gezeigt sind die ersten ${probe.length} Fragen.`) : "") : "");
+  scrollTo(0, 0);
+}
+function eigeneSeite(hinweis = "", art = "fragen") {
   const a = ARTEN[art];
   const prompt = el("textarea", {class: "prompt", rows: 8, readonly: "", "aria-label": "Prompt"});
   prompt.value = a.prompt;
   const meldet = el("p", {class: "leise", role: "status"}, hinweis);
   const eingabe = el("textarea", {class: "prompt", rows: 8, id: "einfuegen", "aria-label": "Antwort der KI", placeholder: "Hier die Antwort der KI einfügen"});
-  const vorschau = el("div", {});
-  eingabe.oninput = () => vorschau.replaceChildren();
-  const zeigeVorschau = x => {
-    const kapitel = x.stoff.flatMap(liesStoff);
-    const was = [x.fragen.length ? `${x.fragen.length} ${x.fragen.length === 1 ? "Frage" : "Fragen"}` : "", kapitel.length ? `${kapitel.length} Kapitel Lernstoff` : "",
-      x.listen.length ? `${x.listen.length} ${x.listen.length === 1 ? "Checkliste" : "Checklisten"}` : "",
-      ...x.sicherungen.map(k => `Sicherung vom ${new Date(k.t).toLocaleDateString("de-DE")}`)].filter(Boolean);
-    const probe = x.fragen.slice(0, 30);
-    vorschau.replaceChildren(el("div", {class: "karte"},
-      el("p", {class: "urteil"}, was.length ? was.join(", ") + " erkannt" : "Nichts zum Laden erkannt"),
-      x.andere ? el("p", {class: "leise"}, `${x.andere} ${x.andere === 1 ? "Datei ist" : "Dateien sind"} nur zum Lesen und ${x.andere === 1 ? "wird" : "werden"} nicht geladen.`) : "",
-      x.sicherungen.length ? el("p", {class: "leise"}, "Bei Unterschieden gilt die Sicherung.") : "",
-      x.paket ? el("p", {class: "leise"}, `Komplettpaket mit ${x.paket.klausuren.length} Klausuren und ${x.paket.muendlich?.faelle.length || 0} mündlichen Fällen.`) : "",
-      was.length ? el("button", {class: "haupt", onclick: e => { e.target.disabled = true; e.target.textContent = "Einen Moment …"; uebernimmAlles(x, art); }}, "Alles übernehmen") : "",
-      ...x.fehler.slice(0, 10).map(f => el("p", {style: "color:var(--schlecht)"}, "Nicht übernommen: " + f)),
-      x.fehler.length > 10 ? el("p", {}, `… und ${x.fehler.length - 10} weitere.`) : "",
-      ...kapitel.map(k => el("p", {}, `${k.titel}: ${k.schritte.length} Schritte`)),
-      ...probe.map(f => el("details", {class: "gebiet"}, el("summary", {html: f.frage.slice(0, 90).replace(/<[^>]*$/, "")}), el("div", {html: f.frage}),
-        ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))), el("div", {html: f.erklaerung}))),
-      x.fragen.length > probe.length ? el("p", {class: "leise"}, `Gezeigt sind die ersten ${probe.length} Fragen.`) : ""));
-  };
-  const pruefen = () => zeigeVorschau(erkenne([{name: "Text", text: eingabe.value}]));
-  const oeffne = async liste => {
-    meldet.textContent = "Dateien werden gelesen …";
-    const texte = [], kaputt = [];
-    for (const d of liste) {
-      try { texte.push(...(/\.zip$/i.test(d.name) ? await entpacke(d) : [{name: d.name, text: await d.text()}])); }
-      catch { kaputt.push(d.name); }
-    }
-    meldet.textContent = kaputt.length ? "Konnte nicht gelesen werden: " + kaputt.join(", ") : "";
-    zeigeVorschau(erkenne(texte));
-  };
+  const pruefen = () => bestaetige(erkenne([{name: "Text", text: eingabe.value}]), art);
   const loeschen = (name, weg) => el("div", {class: "gebiet"}, el("div", {}, name), el("button", {onclick: async e => {
     if (!e.target.dataset.sicher) { e.target.dataset.sicher = 1; e.target.textContent = "Wirklich löschen? Nochmal tippen"; return; }
     try { await weg(); eigeneSeite("Gelöscht.", art); } catch { meldet.textContent = "Löschen im Konto fehlgeschlagen."; }
@@ -651,11 +658,10 @@ function eigeneSeite(hinweis = "", art = "fragen", dateien = null) {
     meldet,
     el("div", {class: "karte"},
       el("label", {class: "laden"}, "Paket oder Dateien laden", el("input", {type: "file", hidden: true, multiple: true, accept: DATEIARTEN, onchange: e => {
-        const liste = [...e.target.files]; e.target.value = ""; oeffne(liste); }})),
+        const liste = [...e.target.files]; e.target.value = ""; ladeUndZeige(liste, art); }})),
       el("p", {class: "leise"}, "Ein ganzes Paket (ZIP), mehrere Dateien auf einmal oder deine Sicherung."),
       el("details", {class: "gebiet"}, el("summary", {}, "Keine Datei? Text einfügen"), eingabe,
         el("button", {class: "haupt", onclick: pruefen}, "Prüfen"))),
-    vorschau,
     saetze.length || stoffe.length || eigeneListen.length ? el("div", {class: "karte"}, el("strong", {}, "Deine hochgeladenen Dateien"),
       ...saetze.map(x => loeschen(`${x.name} (${x.fragen.length})`, async () => {
         if (ablage && !x.offen) await ablage.doc(x.id).delete();
@@ -665,7 +671,6 @@ function eigeneSeite(hinweis = "", art = "fragen", dateien = null) {
         stoffe = stoffe.filter(y => y !== x); baueKapitel(); await merkeStoffe(); })),
       ...eigeneListen.map(x => loeschen(`Checkliste: ${x.titel}`, async () => {
         eigeneListen = eigeneListen.filter(y => y !== x); baueListen(); await merkeListen(); }))) : "");
-  if (dateien) oeffne(dateien);
 }
 
 const status = f => { const e = stand.q[f.id]; return !e ? "neu" : e.f > 0 && e.s < 2 ? "wiederholen" : "gekonnt"; };
@@ -1156,7 +1161,7 @@ async function uebernimmStoff(text) {
     imKonto = await hochladenStoff(x) && imKonto;
   }
   baueKapitel(); await merkeStoffe();
-  return `${i} Kapitel Lernstoff übernommen. ` + (imKonto ? "" : "Nur auf diesem Gerät gespeichert. ");
+  return `${i} Kapitel Lernstoff übernommen. ` + (imKonto || TEILEN ? "" : "Nur auf diesem Gerät gespeichert. ");
 }
 async function uebernimmAlles(x, art) {
   for (const sicherung of x.sicherungen) await sicherungEinspielen(sicherung);
@@ -1165,7 +1170,9 @@ async function uebernimmAlles(x, art) {
   if (x.paket) vorweg += await uebernimmPaket(x.paket);
   if (x.listen.length) { await uebernimmListen(x.listen); vorweg += `${x.listen.length === 1 ? "Checkliste" : "Checklisten"} geladen. `; }
   const neue = TEILEN ? x.fragen : x.fragen.filter(f => !FRAGEN.some(g => g.id === f.id));
+  reiter = "lernen";
   if (neue.length) return uebernimm(neue, vorweg);
+  if (TEILEN) { meldung = vorweg.trim(); return start(); }
   eigeneSeite(vorweg, art);
 }
 const sitzt = k => k.schritte.filter(s => erledigt(s.id)).length;
@@ -1252,6 +1259,12 @@ function modulSeite(m) {
     el("div", {class: "karte"}, ...m.kapitel.map(k => zeile(k.titel, `${sitzt(k)}/${k.schritte.length}`, () => kapitelSeite(k)))),
     m.fragen.length ? uebeKnopf("Fragen aus diesem Modul üben", m.fragen) : "");
 }
+const nochLeer = () => TEILEN && !FRAGEN.length && !KAPITEL.length;
+const ladeRuf = () => el("div", {class: "karte", id: "ruf"},
+  el("strong", {}, "Hier startest du"), el("p", {class: "leise"}, "Lade dein Paket (ZIP), deine Dateien oder deine Sicherung."),
+  el("label", {class: "laden ruf"}, "Paket oder Dateien laden", el("input", {type: "file", multiple: true, hidden: true, accept: DATEIARTEN, onchange: e => ladeUndZeige([...e.target.files])})),
+  el("button", {class: "nebenbei", onclick: () => eigeneSeite()}, "Eigene Unterlagen umwandeln"));
+const zumRuf = () => { if (reiter !== "lernen") zuReiter("lernen"); document.getElementById("ruf")?.scrollIntoView({behavior: "smooth", block: "center"}); };
 function lernReiter() {
   const pool = auswahlPool();
   const falsch = pool.filter(f => status(f) === "wiederholen");
@@ -1263,20 +1276,21 @@ function lernReiter() {
   const offen = LISTEN.flatMap(l => l.punkte);
   return [
     el("h1", {}, "34d Prüfungstrainer"),
+    nochLeer() ? ladeRuf() : "",
     el("div", {class: "felder"},
-      schritte ? standFeld("Lernstoff", KAPITEL.reduce((a, k) => a + sitzt(k), 0), schritte, "var(--akzent)", stoffSeite) : "",
+      schritte || nochLeer() ? standFeld("Lernstoff", KAPITEL.reduce((a, k) => a + sitzt(k), 0), schritte, "var(--akzent)", nochLeer() ? zumRuf : stoffSeite) : "",
       standFeld("Fragen", pool.filter(f => status(f) !== "neu").length, pool.length, "var(--gut)")),
     el("div", {class: "held"},
       el("div", {class: "wahl", role: "group", "aria-label": "Wie viele Fragen?"}, ...[10, 20, 30, 50].map(z =>
         el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
-      el("button", {class: "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, `▶ ${n} Fragen starten`),
-      anzahl > pool.length ? el("p", {}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
-    KAPITEL.length ? el("button", {class: "liste weg", onclick: wegSeite}, el("span", {}, "Dein Weg zur Prüfung"), el("span", {class: "leise"}, "Modul 1 bis 5")) : "",
+      el("button", {class: "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, pool.length ? `▶ ${n} Fragen starten` : "▶ Fragen starten"),
+      anzahl > pool.length && !nochLeer() ? el("p", {}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
+    KAPITEL.length || nochLeer() ? el("button", {class: "liste weg", onclick: nochLeer() ? zumRuf : wegSeite}, el("span", {}, "Dein Weg zur Prüfung"), el("span", {class: "leise"}, "Modul 1 bis 5")) : "",
     gemerkteProbe() ? el("button", {class: "liste", onclick: () => { probe = gemerkteProbe(); simFrage(); }}, "Laufende Prüfung fortsetzen") : "",
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
     el("div", {class: "raster"},
-      offen.length ? kachel(["pruefung", "#34c759"], "Checklisten", `${offen.filter(p => erledigt(p.id)).length} von ${offen.length}`, checklistenSeite) : "",
-      themen > 1 ? kachel(["liste", "#007aff"], "Themen", `${themen - stapelAus.size} von ${themen}`, themenSeite) : "",
+      offen.length ? kachel(["pruefung", "#34c759"], "Checklisten", `${offen.filter(p => erledigt(p.id)).length} von ${offen.length}`, checklistenSeite) : nochLeer() ? kachel(["pruefung", "#34c759"], "Checklisten", "noch leer", zumRuf) : "",
+      themen > 1 ? kachel(["liste", "#007aff"], "Themen", `${themen - stapelAus.size} von ${themen}`, themenSeite) : nochLeer() ? kachel(["liste", "#007aff"], "Themen", "noch leer", zumRuf) : "",
       kachel(["uhr", "#ff9500"], "Wiederholen", `${falsch.length} Fragen`, () => falsch.length && beginne(ziehe(Math.min(Math.max(anzahl, 1), falsch.length), falsch))),
       kachel(["werte", "#5856d6"], "Auswertung", "Stärken, Lücken", () => details()),
       kachel(["plus", "#ff375f"], "Dokumente", "hochladen", () => eigeneSeite()),
@@ -1285,9 +1299,11 @@ function lernReiter() {
 function pruefungReiter() {
   const sim = simKarte();
   if (sim) sim.id = "sim";
+  if (nochLeer()) return [el("h1", {}, "Prüfung"), ladeRuf()];
   return [el("h1", {}, "Prüfung"), klausurKarte(), sim || (KLAUSUREN.length ? "" : el("p", {}, "Dafür fehlen noch passende Fragen."))];
 }
 function muendlichReiter() {
+  if (!MUENDLICH) return [el("h1", {}, "Mündlich"), ladeRuf()];
   const meldet = el("p", {class: "leise", role: "status"});
   return [el("h1", {}, "Mündlich"),
     el("p", {class: "leise"}, `${MUENDLICH.faelle.length} Fälle, Wahlbereich Vorsorge. ${MUENDLICH.faelle.filter(f => fallStatus(f.nr) === "fertig").length} fertig.`),
@@ -1423,10 +1439,10 @@ const SYMBOL = {
   plus: '<path d="M12 5v14M5 12h14"/>'};
 const REITER = [["lernen", "Lernen", lernReiter], ["pruefung", "Prüfung", pruefungReiter],
   ["muendlich", "Mündlich", muendlichReiter], ["mehr", "Mehr", mehrReiter], ["hilfe", "Hilfe", hilfeReiter]];
-const reiterDa = () => REITER.filter(r => r[0] !== "muendlich" || MUENDLICH);
+const reiterDa = () => REITER.filter(r => r[0] !== "muendlich" || MUENDLICH || nochLeer());
 function start() {
   clearInterval(uhr);
-  if (TEILEN && !FRAGEN.length && !KAPITEL.length) return zeige(el("h1", {}, "34d Prüfungstrainer"), ladeKarte(), eigeneKarte());
+  if (!reiterDa().some(r => r[0] === reiter)) reiter = "lernen";
   // Wird nur derselbe Reiter neu gezeichnet, bleibt die Scrollposition.
   const y = gezeigt === reiter && app.querySelector("nav.leiste") ? scrollY : 0;
   gezeigt = reiter;
