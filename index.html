@@ -264,7 +264,8 @@ async function sichern() {
   speichert = false;
 }
 async function laden() {
-  if (TEILEN) try { FRAGEN = await lager("readonly", s => s.get(FKEY)) || []; } catch {}
+  // Früher geladene Fragen bekommen fehlende richtige Antworten aus ihrer Erklärung nachgetragen.
+  if (TEILEN) try { FRAGEN = (await lager("readonly", s => s.get(FKEY)) || []).map(f => ({...f, richtig: alleRichtigen(f.erklaerung || "", f.optionen, f.richtig)})); } catch {}
   else try { saetze = await lager("readonly", s => s.get(EKEY)) || []; mitEigenen(); } catch {}
   try { stoffe = await lager("readonly", s => s.get(SKEY)) || []; baueKapitel(); } catch {}
   try { eigeneListen = await lager("readonly", s => s.get(LKEY)) || []; baueListen(); } catch {}
@@ -315,6 +316,17 @@ function liesPaket(text, name) {
   for (const f of teile.flatMap(t => t.fragen)) if (!einmal.has(f.id)) einmal.set(f.id, f);
   return {fragen: [...einmal.values()], fehler: teile.reduce((s, t) => s + t.fehler, 0)};
 }
+// Liest auch „B), D) und E)“ und ausgeschriebene Lösungen wie „A) Text B) Text“ (wie in build.py).
+function alleRichtigen(erklaerung, optionen, erste) {
+  const m = erklaerung.replace(/<\/?[bi]>/g, "").match(/Richtig(?:\s*\([^)]*\))?\s*:([\s\S]*?)(?=<br\s*\/?>\s*<br\s*\/?>|$)/);
+  if (!m) return erste;
+  const teil = m[1].replace(/<br\s*\/?>/g, "\n"), treffer = new Set(erste);
+  const norm = t => sauber(t).replace(/<[^>]+>|&\w+;/g, "").replace(/[^\p{L}\p{N}_]+/gu, "").toLowerCase();
+  const liste = teil.match(/^\s*((?:[A-H](?![A-Za-zÄÖÜäöü])\)?\s*(?:,|und(?![a-z])|sowie(?![a-z])|\+|&)?\s*)+)(?=$|\n|\(|\.)/);
+  if (liste) for (const b of liste[1].match(/[A-H]/g)) treffer.add(b);
+  for (const [b, t] of optionen) if (new RegExp(`(?<![A-Za-z])${b}\\)`).test(teil) && norm(teil).includes(norm(`${b}) ${t}`))) treffer.add(b);
+  return [...treffer].sort();
+}
 function lies(text, name) {
   text = text.replace(/^\uFEFF/, "");
   let stapel = name.replace(/\.[^.]*$/, "");
@@ -332,7 +344,7 @@ function lies(text, name) {
       if (m) optionen.push([m[1], sauber(m[2])]); else if (teil.trim()) frage.push(sauber(teil.trim()));
     }
     const t = (feld[1] || "").replace(/<\/?[bi]>/g, "").match(/Richtig(?:\s*\([^)]*\))?\s*:\s*([A-H]\b(?:\s*(?:,|und)\s*[A-H]\b)*)/);
-    const richtig = t ? t[1].match(/[A-H]/g) : [];
+    const richtig = alleRichtigen(feld[1] || "", optionen, t ? t[1].match(/[A-H]/g) : []);
     if (!optionen.length || !richtig.length || richtig.some(b => !optionen.some(o => o[0] === b))) { fehler++; continue; }
     fragen.push({id: kennung(feld[0]), stapel: sauber(stapel), frage: frage.join("<br>"), optionen, richtig, erklaerung: sauber(feld[1])});
   }
@@ -1311,6 +1323,7 @@ function lernReiter() {
   const falsch = pool.filter(f => status(f) === "wiederholen");
   const themen = new Set(FRAGEN.map(f => f.stapel)).size;
   const n = Math.min(Math.max(anzahl, 1), pool.length);
+  const weiter = offeneRunde();
   const eingabe = el("input", {type: "number", min: 1, max: pool.length || 1, value: [10, 20, 30, 50].includes(anzahl) ? "" : anzahl, placeholder: "Zahl", inputmode: "numeric", "aria-label": "Eigene Anzahl",
     onchange: e => { anzahl = parseInt(e.target.value, 10) || 20; start(); }});
   const schritte = KAPITEL.reduce((a, k) => a + k.schritte.length, 0);
@@ -1324,7 +1337,8 @@ function lernReiter() {
     el("div", {class: "held"},
       el("div", {class: "wahl", role: "group", "aria-label": "Wie viele Fragen?"}, ...[10, 20, 30, 50].map(z =>
         el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
-      el("button", {class: "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, pool.length ? `▶ ${n} Fragen starten` : "▶ Fragen starten"),
+      weiter ? el("button", {class: "los", onclick: () => { runde = weiter; frage(); }}, `▶ Weiter bei Frage ${weiter.i + 1} von ${weiter.fragen.length}`) : "",
+      el("button", {class: weiter ? "nebenbei" : "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, weiter ? `Neue Runde mit ${n} Fragen` : pool.length ? `▶ ${n} Fragen starten` : "▶ Fragen starten"),
       anzahl > pool.length && !nochLeer() ? el("p", {}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
     KAPITEL.length || nochLeer() ? el("button", {class: "liste weg", onclick: nochLeer() ? zumRuf : wegSeite}, el("span", {}, "Dein Weg zur Prüfung"), el("span", {class: "leise"}, "Modul 1 bis 5")) : "",
     gemerkteProbe() ? el("button", {class: "liste", onclick: () => { probe = gemerkteProbe(); simFrage(); }}, "Laufende Prüfung fortsetzen") : "",
@@ -1510,7 +1524,23 @@ function konfetti(ziel, menge = 36) {
 }
 const HAKEN = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-function beginne(fragen) { runde = {fragen, i: 0, falsch: [], serie: 0, t: Date.now()}; frage(); }
+// Die angefangene Runde bleibt auf dem Gerät, bis sie fertig oder durch eine neue ersetzt ist.
+const RKEY = KEY + "-runde";
+function merkeRunde(i) {
+  try {
+    if (i >= runde.fragen.length) localStorage.removeItem(RKEY);
+    else localStorage.setItem(RKEY, JSON.stringify({ids: runde.fragen.map(f => f.id), i, f: runde.falsch.map(f => f.id), serie: runde.serie, t: runde.t}));
+  } catch {}
+}
+function offeneRunde() {
+  try {
+    const x = JSON.parse(localStorage.getItem(RKEY)); if (!x) return null;
+    const nach = new Map(FRAGEN.map(f => [f.id, f])), fragen = x.ids.map(id => nach.get(id));
+    if (fragen.some(f => !f) || x.i >= fragen.length) return null;
+    return {fragen, i: x.i, falsch: x.f.map(id => nach.get(id)).filter(Boolean), serie: x.serie || 0, t: x.t};
+  } catch { return null; }
+}
+function beginne(fragen) { runde = {fragen, i: 0, falsch: [], serie: 0, t: Date.now()}; merkeRunde(0); frage(); }
 
 function frage() {
   const f = runde.fragen[runde.i], wahl = new Set(), mehrfach = f.richtig.length > 1;
@@ -1531,6 +1561,7 @@ function frage() {
     stand.r = stutze({...stand.r, [runde.t]: {ids: runde.fragen.slice(0, runde.i + 1).map(x => x.id), f: runde.falsch.map(x => x.id)}});
     sichern();
     runde.serie = ok ? runde.serie + 1 : 0;
+    merkeRunde(runde.i + 1);
     knoepfe.forEach((k, i) => {
       const b = f.optionen[i][0], soll = f.richtig.includes(b), ist = wahl.has(b);
       k.disabled = true;
@@ -1553,7 +1584,7 @@ function frage() {
   };
   zeige(
     el("div", {class: "kopf"}, el("span", {class: "leise"}, `Frage ${runde.i + 1} von ${runde.fragen.length} · ${f.stapel}`),
-      el("button", {onclick: start}, "Beenden")),
+      el("button", {onclick: start}, "Pause")),
     el("div", {class: "fortschritt"}, el("i", {style: `width:${100 * runde.i / runde.fragen.length}%`})),
     el("div", {class: "karte neu-da", html: f.frage}),
     mehrfach ? el("p", {class: "leise"}, "Mehrere Antworten sind richtig.") : "",
