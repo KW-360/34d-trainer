@@ -109,6 +109,15 @@ main>button.option{margin-bottom:10px}
 @media (max-width:520px){.option{flex-wrap:wrap}.option>span:not(.marke){flex:1;min-width:0}.marke{width:100%;text-align:right}}
 
 /* Effekte */
+.gruppe{padding-block:6px}
+.gruppenkopf,.unterpunkt{display:flex;align-items:center;gap:12px;min-height:48px}
+.gruppenkopf button{flex:1;display:flex;justify-content:space-between;align-items:center;text-align:left;background:none;color:inherit;padding:6px 0}
+.gruppenkopf button span span{display:block;font-size:.88rem}
+.unterpunkt{margin-left:34px;border-top:1px solid var(--fill)}
+.unterpunkt span:nth-of-type(1){flex:1}
+.gruppe input:indeterminate::after{content:"";position:absolute;left:5px;top:10px;width:12px;height:2.5px;background:#fff}
+.gruppe input[type=checkbox]{animation:none!important}
+.pfeil{color:var(--leise)}
 @keyframes rufen{50%{box-shadow:0 0 0 9px transparent}from{box-shadow:0 0 0 0 var(--akzent)}to{box-shadow:0 0 0 0 transparent}}
 .ruf{border:3px solid var(--akzent);animation:rufen 1.6s ease-out infinite}
 button.haupt.ruf{border-color:#fff;outline:3px solid var(--akzent)}
@@ -138,9 +147,9 @@ label.stapel input::after{content:"";position:absolute;top:2px;left:2px;width:27
 label.stapel input:checked{background:#34c759}label.stapel input:checked::after{transform:translateX(20px)}
 .punkt{border-top:.5px solid var(--rand);padding:10px 0}.punkt:first-child{border:0}
 .punkt label{display:flex;gap:12px;align-items:flex-start;min-height:36px}
-.punkt input,.feld+label input,.karte>label:not(.stapel)>input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;flex:none;margin:0;border-radius:50%;border:2px solid var(--rand);position:relative}
-.punkt input:checked,.karte>label:not(.stapel)>input[type=checkbox]:checked{background:var(--akzent);border-color:var(--akzent);animation:ploppen .35s}
-.punkt input:checked::after,.karte>label:not(.stapel)>input[type=checkbox]:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.punkt input,.feld+label input,.karte>label:not(.stapel)>input[type=checkbox],.gruppe input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;flex:none;margin:0;border-radius:50%;border:2px solid var(--rand);position:relative}
+.punkt input:checked,.karte>label:not(.stapel)>input[type=checkbox]:checked,.gruppe input:checked,.gruppe input:indeterminate{background:var(--akzent);border-color:var(--akzent);animation:ploppen .35s}
+.punkt input:checked::after,.karte>label:not(.stapel)>input[type=checkbox]:checked::after,.gruppe input:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .punkt input:checked+span{color:var(--leise);text-decoration:line-through}
 .punkt details,.punkt a{display:block;margin-left:38px;overflow-wrap:anywhere;color:var(--akzent)}.punkt details p{color:var(--text);font-size:.95rem}
 input[type=number],.zahl,textarea{font:inherit;color:var(--text);background:var(--fill);border:0;border-radius:10px;padding:10px 12px}
@@ -1252,14 +1261,45 @@ const zeile = (titel, unter, klick) => el("button", {class: "liste", onclick: kl
 function unterseite(titel, ...teile) {
   zeige(el("div", {class: "kopf"}, el("strong", {}, titel), el("button", {onclick: start}, "Zurück")), ...teile);
 }
+// Themen geordnet: Gruppe (Modul) → Unterpunkt (nummerierte Teile zusammengefasst) → Tabellen.
+function themenBaum() {
+  const baum = new Map();
+  for (const f of FRAGEN) {
+    const name = f.stapel.replace(/^Eigene: /, ""), paket = name.match(/^Lernpaket Modul (\d) · (.+)$/), modul = modulVon(name);
+    const gruppe = modul >= 1 && modul <= 5 ? `Modul ${modul} · ${MODULNAMEN[modul - 1]}` : /^Abschlussprüfung/.test(name) ? "Abschlussprüfung" : "Sonstige";
+    const punkt = paket ? "Lernpaket: " + paket[2] : name.replace(/^Abschlussprüfung |^Modul /, "").replace(/ \d{1,2}$/, "");
+    const g = baum.get(gruppe) || baum.set(gruppe, new Map()).get(gruppe);
+    const t = g.get(punkt) || g.set(punkt, {stapel: new Set(), n: 0}).get(punkt);
+    t.stapel.add(f.stapel); t.n++;
+  }
+  const nach = (a, b) => a[0].localeCompare(b[0], "de", {numeric: true});
+  const rang = n => n.startsWith("Modul") ? 0 : n === "Abschlussprüfung" ? 1 : 2;
+  return [...baum].sort((a, b) => rang(a[0]) - rang(b[0]) || nach(a, b)).map(([n, g]) => [n, [...g].sort((a, b) => a[0].startsWith("Lernpaket") - b[0].startsWith("Lernpaket") || nach(a, b))]);
+}
+const themenOffen = new Set();        // aufgeklappte Gruppen
 function themenSeite() {
-  const y = scrollY, stapel = [...new Set(FRAGEN.map(f => f.stapel))];
-  unterseite("Themen", el("div", {class: "karte"},
+  const y = scrollY, baum = themenBaum(), alle = [...new Set(FRAGEN.map(f => f.stapel))];
+  const haken = (name, stapel) => {
+    const an = stapel.filter(s => !stapelAus.has(s)).length;
+    const feld = el("input", {type: "checkbox", "aria-label": name, checked: an === stapel.length,
+      onchange: e => { for (const s of stapel) e.target.checked ? stapelAus.delete(s) : stapelAus.add(s); themenSeite(); }});
+    feld.indeterminate = an > 0 && an < stapel.length;      // nur ein Teil gewählt
+    return feld;
+  };
+  unterseite("Themen",
+    el("p", {class: "leise"}, `${auswahlPool().length} von ${FRAGEN.length} Fragen ausgewählt.`),
     el("div", {class: "reihe"},
       el("button", {onclick: () => { stapelAus.clear(); themenSeite(); }}, "Alle"),
-      el("button", {onclick: () => { stapelAus = new Set(stapel); themenSeite(); }}, "Keine")), ...stapel.map(s =>
-    el("label", {class: "stapel"}, el("input", {type: "checkbox", checked: !stapelAus.has(s),
-      onchange: e => { e.target.checked ? stapelAus.delete(s) : stapelAus.add(s); themenSeite(); }}), s))));
+      el("button", {onclick: () => { stapelAus = new Set(alle); themenSeite(); }}, "Keine")),
+    ...baum.map(([gruppe, punkte]) => {
+      const stapel = punkte.flatMap(([, t]) => [...t.stapel]), offen = themenOffen.has(gruppe);
+      return el("div", {class: "karte gruppe"},
+        el("div", {class: "gruppenkopf"}, haken(gruppe, stapel),
+          el("button", {"aria-expanded": String(offen), onclick: () => { offen ? themenOffen.delete(gruppe) : themenOffen.add(gruppe); themenSeite(); }},
+            el("span", {}, el("strong", {}, gruppe), el("span", {class: "leise"}, `${punkte.reduce((a, [, t]) => a + t.n, 0)} Fragen`)),
+            el("span", {class: "pfeil", "aria-hidden": "true"}, offen ? "▾" : "▸"))),
+        ...(offen ? punkte.map(([name, t]) => el("label", {class: "unterpunkt"}, haken(name, [...t.stapel]), el("span", {}, name), el("span", {class: "leise"}, String(t.n)))) : []));
+    }));
   scrollTo(0, y);
 }
 // Startseite: zwei Stände, Start-Knopf, Weg zur Prüfung, Kacheln.
@@ -1345,7 +1385,7 @@ function lernReiter() {
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
     el("div", {class: "raster"},
       offen.length ? kachel(["pruefung", "#34c759"], "Checklisten", `${offen.filter(p => erledigt(p.id)).length} von ${offen.length}`, checklistenSeite) : nochLeer() ? kachel(["pruefung", "#34c759"], "Checklisten", "noch leer", zumRuf) : "",
-      themen > 1 ? kachel(["liste", "#007aff"], "Themen", `${themen - stapelAus.size} von ${themen}`, themenSeite) : nochLeer() ? kachel(["liste", "#007aff"], "Themen", "noch leer", zumRuf) : "",
+      themen > 1 ? kachel(["liste", "#007aff"], "Themen", stapelAus.size ? `${pool.length} Fragen` : "alle", themenSeite) : nochLeer() ? kachel(["liste", "#007aff"], "Themen", "noch leer", zumRuf) : "",
       kachel(["uhr", "#ff9500"], "Wiederholen", `${falsch.length} Fragen`, () => falsch.length && beginne(ziehe(Math.min(Math.max(anzahl, 1), falsch.length), falsch))),
       kachel(["werte", "#5856d6"], "Auswertung", "Stärken, Lücken", () => details()),
       kachel(["plus", "#ff375f"], "Dokumente", "hochladen", () => eigeneSeite()),
