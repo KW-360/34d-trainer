@@ -151,6 +151,11 @@ button.themenzeile{display:flex;justify-content:space-between;width:100%;backgro
 input.suche{display:block;width:100%;box-sizing:border-box;font:inherit;padding:11px 14px;margin:0 0 14px;border:0;border-radius:12px;background:var(--fill);color:var(--text)}
 .begriff{padding:10px 0;border-top:.5px solid var(--rand)}.begriff:first-child{border-top:0}
 .begriff p{margin:2px 0 0;font-size:.95rem}.begriff p.leise{font-size:.8rem}
+.tour{position:fixed;inset:0;z-index:100}
+.tourlicht{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.65)}
+.tourkarte{position:fixed;left:16px;right:16px;max-width:420px;margin:0 auto;background:var(--karte);color:var(--text);border-radius:18px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.tourkarte p{margin:4px 0 12px}.tourkarte p.leise{margin:0;font-size:.8rem}.tourkarte strong{font-size:1.15rem}
+button.tourweg{display:block;width:100%;background:none;color:var(--leise);margin-top:4px}
 @keyframes rufen{50%{box-shadow:0 0 0 9px transparent}from{box-shadow:0 0 0 0 var(--akzent)}to{box-shadow:0 0 0 0 transparent}}
 .ruf{border:3px solid var(--akzent);animation:rufen 1.6s ease-out infinite}
 button.haupt.ruf{border-color:#fff;outline:3px solid var(--akzent)}
@@ -329,6 +334,7 @@ async function laden() {
     })()]);
   } catch {}
   start();
+  tourBeimStart();
 }
 
 // Einlesen der Anki-Tabellen (.tsv), gleiche Regeln wie in build.py.
@@ -1614,6 +1620,7 @@ function hilfeReiter() {
       "★ ist eine Einschätzung, was wichtig ist.", "Grün „Berichtigt“: richtige Angabe, darunter steht, was vorher da stand.", "⚠ weist auf offene oder mögliche Fehler in den Folien hin.", "Am Ende „Passende Fragen üben“.", "Zusammengefasst aus den Folien. Nur die markierten Stellen wurden am Gesetz geprüft."]) : "",
     MUENDLICH ? thema("Mündliche Prüfung", ["Unten auf „Mündlich“ tippen.", "Fall öffnen und Felder ausfüllen. Das wird automatisch gespeichert.",
       "Fertige Fälle markieren.", "„Als PDF speichern“ zum Ausdrucken."]) : "",
+    thema("Rundgang", ["Zeigt dir noch einmal, wo was ist."], el("button", {onclick: tour}, "Rundgang starten")),
     thema("Fachwörter", ["Unter „Lernen“ auf die Kachel „Fachwörter“ tippen.", "Oben suchen oder von A bis Z blättern.", "Die Erklärungen sind kurz und vereinfacht. Im Zweifel gilt das Gesetz und dein Kurs."]),
     thema("Dokumente hochladen", ["Unter „Mehr“ auf „Dokumente hochladen“ tippen.", "Wählen, was du hast: „Fragen“ oder „PowerPoint / Folien“.", "„Prompt kopieren“, in der KI dein Dokument anhängen und den Prompt einfügen.",
       "Die Datei der KI auf deinem Gerät sichern, dann „Paket oder Dateien laden“.", "Geht auch mit einem ganzen Paket (ZIP) oder mehreren Dateien auf einmal.", "Vorschau ansehen und „Alles übernehmen“.", "Aus Fragen werden Übungsfragen, aus Folien wird Lernstoff.",
@@ -1762,6 +1769,46 @@ function ende() {
     male(0); requestAnimationFrame(lauf);
   }
   if (prozent >= 80) konfetti(ring, 120);
+}
+
+// Rundgang beim allerersten Start; danach nur noch auf Wunsch über die Hilfe.
+const TKEY = KEY + "-rundgang";
+function tourBeimStart() {
+  try { if (localStorage.getItem(TKEY) || Object.keys(stand.q).length) return; } catch { return; }
+  tour();
+}
+function tour() {
+  reiter = "lernen"; start();
+  const schritte = [
+    [null, "Willkommen beim 34d Trainer", "Ein kurzer Rundgang zeigt dir, wo was ist. Er dauert eine Minute."],
+    ["#ruf", "Zuerst deine Fragen laden", "Hier lädst du dein Paket oder deine Dateien. Danach füllt sich die App."],
+    [".karte.modul", "Dein Weg zur Prüfung", "Tippe auf ein Modul: „Lernen“ zeigt den Stoff, „Üben“ die Fragen, „Test“ prüft dich."],
+    [".held", "Gemischte Runde", "Anzahl wählen und starten. Falsche Fragen kommen öfter wieder."],
+    [".raster", "Deine Werkzeuge", "Checklisten, falsche Fragen wiederholen, Auswertung und Fachwörter."],
+    ["button.sichern", "Sicherung", "Leuchtet der Knopf, gibt es Neues. Antippen speichert deinen Stand als Datei."],
+    ["nav.leiste", "Die Leiste unten", "Prüfung üben, mündliche Fälle, Mehr und Hilfe."],
+  ].filter(x => !x[0] || document.querySelector(x[0]));
+  let i = 0;
+  const licht = el("div", {class: "tourlicht"}), karte = el("div", {class: "tourkarte", role: "dialog", "aria-modal": "true", "aria-label": "Rundgang"});
+  const huelle = el("div", {class: "tour"}, licht, karte);
+  const fertig = () => { try { localStorage.setItem(TKEY, "1"); } catch {} huelle.remove(); document.body.style.overflow = document.body.style.paddingBottom = ""; scrollTo(0, 0); };
+  const zeigeSchritt = () => {
+    const [wo, titel, text] = schritte[i], ziel = wo && document.querySelector(wo);
+    karte.replaceChildren(el("p", {class: "leise"}, `${i + 1} von ${schritte.length}`), el("strong", {}, titel), el("p", {}, text),
+      el("button", {class: "haupt", onclick: () => { ++i < schritte.length ? zeigeSchritt() : fertig(); }}, i + 1 < schritte.length ? "Weiter" : "Los geht’s"),
+      i + 1 < schritte.length ? el("button", {class: "tourweg", onclick: fertig}, "Überspringen") : "");
+    licht.style.cssText = ""; karte.style.cssText = "";
+    if (!ziel) { licht.style.cssText = "top:50%;left:50%;width:0;height:0"; karte.style.cssText = "top:50%;transform:translateY(-50%)"; return; }
+    // Ziel nach oben holen (außer fest stehende Leiste), dann die Karte dorthin, wo sie nichts verdeckt.
+    if (getComputedStyle(ziel).position !== "fixed") scrollBy(0, ziel.getBoundingClientRect().top - 16);
+    const r = ziel.getBoundingClientRect(), hoch = karte.offsetHeight, kartOben = r.top >= hoch + 28;
+    const oben = Math.max(r.top - 6, 6), unten = Math.min(r.bottom + 6, innerHeight - (kartOben ? 6 : hoch + 26));
+    licht.style.cssText = `top:${oben}px;left:${Math.max(r.left - 6, 4)}px;width:${Math.min(r.width + 12, innerWidth - 8)}px;height:${unten - oben}px`;
+    karte.style.cssText = kartOben ? "top:max(16px,env(safe-area-inset-top))" : "bottom:max(16px,env(safe-area-inset-bottom))";
+  };
+  document.body.append(huelle); document.body.style.overflow = "hidden";
+  document.body.style.paddingBottom = "100vh";   // damit auch Ziele am Seitenende nach oben passen
+  zeigeSchritt();
 }
 
 laden();
