@@ -128,6 +128,19 @@ button.sichern{width:42px;height:42px;min-height:0;flex:none;padding:0;border:0;
 button.sichern.leuchtet{background:#e85d04;color:#fff;box-shadow:0 0 0 3px var(--karte),0 0 14px 6px #ffa62bb0;animation:gluehen 1.8s ease-in-out infinite}
 @keyframes gluehen{50%{box-shadow:0 0 0 3px var(--karte),0 0 6px 3px #ffa62b60}}
 @media (prefers-reduced-motion:reduce){button.sichern.leuchtet{animation:none}}
+.weiterknopf{display:block;width:100%;text-align:left;background:#e85d04;color:#fff;border:0;border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.weiterknopf strong{display:block;font-size:1.1rem}.weiterknopf span{display:block;font-size:.9rem;margin-top:2px}
+h2.abschnitt{font-size:1.25rem;margin:4px 0 10px}
+.karte.modul{padding:12px 16px;margin-bottom:10px}
+.karte.modul.jetzt{border:2px solid #e85d04}
+button.modulkopf{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:4px 0;margin:0;color:inherit;text-align:left}
+.modulkopf .nr{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--fill);color:var(--leise)}
+.modul.jetzt .nr{background:#e85d04;color:#fff}
+.modulkopf .mitte{flex:1;min-width:0}.modulkopf .mitte strong{display:block}
+.modulkopf .fortschritt{display:block;height:6px;margin:6px 0 0}.modulkopf .fortschritt i{display:block;background:#e85d04}
+.teil{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--fill);margin-top:6px}
+.teil div{flex:1;min-width:0}.teil strong,.teil span{display:block}.teil span{font-size:.85rem}
+.teil button{width:auto;flex:none;margin:0;min-width:92px}
 @keyframes rufen{50%{box-shadow:0 0 0 9px transparent}from{box-shadow:0 0 0 0 var(--akzent)}to{box-shadow:0 0 0 0 transparent}}
 .ruf{border:3px solid var(--akzent);animation:rufen 1.6s ease-out infinite}
 button.haupt.ruf{border-color:#fff;outline:3px solid var(--akzent)}
@@ -817,6 +830,7 @@ function klausurKarte() {
 function simFrage() {
   clearInterval(uhr);
   if (probe.ende && Date.now() >= probe.ende) return simEnde(true);
+  merkeZuletzt("probe");
   const f = probe.fragen[probe.i], mehrfach = f.richtig.length > 1, wahl = new Set(probe.antworten[f.id] || []);
   const anzeige = el("span", {class: "uhr", role: "timer"});
   const tick = () => {
@@ -921,7 +935,7 @@ function testEnde(titel, fragen, antworten, stimmt, richtig, von) {
       el("p", {}, `Deine Antwort: ${(antworten[f.id] || []).slice().sort().join(", ") || "keine"}`),
       ...f.optionen.map(([b, t]) => el("p", {}, el("strong", {}, b + ") "), el("span", {html: t}))),
       el("div", {html: f.erklaerung}), nachlesen(f))),
-    el("button", {class: "haupt", onclick: wegSeite}, "Zurück zum Weg"));
+    el("button", {class: "haupt", onclick: start}, "Zurück zum Weg"));
   scrollTo(0, 0);
 }
 
@@ -1248,6 +1262,7 @@ function kapitelSeite(k) {
 }
 function schrittSeite(k, i) {
   const s = k.schritte[i];
+  merkeZuletzt("stoff", {titel: k.titel, i});
   const weiter = gemerkt => {
     (stand.h ||= {})[s.id] = {on: gemerkt, t: Date.now()}; sichern();
     i + 1 < k.schritte.length ? schrittSeite(k, i + 1) : kapitelSeite(k);
@@ -1312,53 +1327,27 @@ function themenSeite() {
     }));
   scrollTo(0, y);
 }
-// Startseite: zwei Stände, Start-Knopf, Weg zur Prüfung, Kacheln.
+// Module für die Startseite und „Dein Weg zur Prüfung“.
 const MODULNAMEN = ["Recht und Vermittler", "Vorsorge", "Kranken, Pflege, Unfall", "Hausrat, Gebäude", "Haftpflicht, Kfz, Rechtsschutz"];
 const modulVon = text => +(text.match(/Modul (\d)/)?.[1] || 0);
-function standFeld(titel, fertig, alle, farbe, klick) {
-  const anteil = alle ? Math.round(100 * fertig / alle) : 0;
-  return el(klick ? "button" : "div", klick ? {class: "feld", onclick: klick} : {class: "feld"},
-    el("span", {class: "leise"}, klick ? titel + " ›" : titel), el("b", {}, anteil + " %"),
-    el("span", {class: "leise"}, `${fertig} von ${alle}`),
-    el("span", {class: "fortschritt"}, el("i", {style: `width:${anteil}%;background:${farbe}`})));
-}
 function checklistenSeite() { seite("Checklisten", start, listenKarte()); }
-function wegSeite() {
-  const module = MODULNAMEN.map((name, i) => {
-    const kapitel = KAPITEL.filter(k => modulVon(k.titel) === i + 1), fragen = FRAGEN.filter(f => modulVon(f.stapel) === i + 1);
-    const schritte = kapitel.reduce((a, k) => a + k.schritte.length, 0), fest = kapitel.reduce((a, k) => a + sitzt(k), 0);
-    const geuebt = fragen.filter(f => status(f) !== "neu").length;
-    return {nr: i + 1, name, kapitel, fragen, schritte, fest, geuebt, fertig: schritte + fragen.length > 0 && fest === schritte && geuebt === fragen.length};
-  });
-  const jetzt = module.find(m => !m.fertig);
-  const punkt = (zeichen, art, inhalt) => el("div", {class: "station " + art}, el("span", {class: "kreis"}, zeichen), el("div", {class: "karte"}, ...inhalt));
-  seite("Dein Weg zur Prüfung", start,
-    ...module.map(m => {
-      const offen = m.kapitel.find(k => sitzt(k) < k.schritte.length);
-      return punkt(m.fertig ? "✓" : String(m.nr), m.fertig ? "fertig" : m === jetzt ? "jetzt" : "", [
-        el("button", {class: "stationkopf", onclick: () => modulSeite(m)}, el("strong", {}, `Modul ${m.nr} · ${m.name}`),
-          el("span", {class: "leise"}, `Lernstoff ${m.fest}/${m.schritte} · Fragen ${m.geuebt}/${m.fragen.length}`)),
-        m === jetzt ? el("button", {class: "haupt", onclick: () => offen ? schrittSeite(offen, Math.max(offen.schritte.findIndex(x => !erledigt(x.id)), 0)) : modulSeite(m)}, "Weiter ▶") : ""]);
-    }),
-    punkt("★", "ziel", [el("button", {class: "stationkopf", onclick: () => zuReiter("pruefung")}, el("strong", {}, "Prüfung üben"), el("span", {class: "leise"}, "Klausuren und Simulation"))]));
-}
 const TEST_N = 20;                    // Fragen je Modultest
 const testName = nr => `Test Modul ${nr}`;
 const testErgebnisse = nr => Object.entries(stand.p || {}).filter(([, e]) => e.k === testName(nr)).sort((a, b) => b[0] - a[0]);
+function starteTest(m) {
+  // Eine offene Prüfung nicht stillschweigend überschreiben.
+  if (gemerkteProbe() && !confirm("Eine angefangene Prüfung wird dabei verworfen. Test starten?")) return;
+  starte(ziehe(Math.min(TEST_N, m.fragen.length), m.fragen), 0, testName(m.nr));
+}
 function testKarte(m) {
   if (!m.fragen.length) return "";
   const n = Math.min(TEST_N, m.fragen.length), letzter = testErgebnisse(m.nr)[0]?.[1];
   return el("div", {class: "karte"}, el("strong", {}, `Test zu Modul ${m.nr}`),
     el("p", {class: "leise"}, `${n} Fragen, Auswertung am Ende.` + (letzter ? ` Letztes Mal: ${letzter.r} von ${letzter.n} richtig.` : "")),
-    el("button", {class: "haupt", onclick: () => {
-      // Eine offene Prüfung nicht stillschweigend überschreiben.
-      const offen = gemerkteProbe();
-      if (offen && !confirm("Eine angefangene Prüfung wird dabei verworfen. Test starten?")) return;
-      starte(ziehe(n, m.fragen), 0, testName(m.nr));
-    }}, "Test starten"));
+    el("button", {class: "haupt", onclick: () => starteTest(m)}, "Test starten"));
 }
 function modulSeite(m) {
-  seite(`Modul ${m.nr}`, wegSeite, el("h1", {}, m.name), testKarte(m),
+  seite(`Modul ${m.nr}`, start, el("h1", {}, m.name), testKarte(m),
     el("div", {class: "karte"}, ...m.kapitel.map(k => zeile(k.titel, `${sitzt(k)}/${k.schritte.length}`, () => kapitelSeite(k)))),
     m.fragen.length ? uebeKnopf("Fragen aus diesem Modul üben", m.fragen) : "");
 }
@@ -1387,6 +1376,51 @@ function modulWahl() {
           onclick: () => nimm(ist ? gewaehlt.filter(x => x !== m) : ganzeModule && !alle ? [...gewaehlt, m] : [m])}, "M" + m);
       }))];
 }
+// Die zuletzt benutzte Stelle, die sich noch fortsetzen lässt.
+function weiterZiel() {
+  const z = zuletzt(), ziele = [];
+  const runde_ = offeneRunde(), probe_ = gemerkteProbe(), k = z.stoff && KAPITEL.find(x => x.titel === z.stoff.titel);
+  const modulText = fragen => { const m = new Set(fragen.map(f => modulVon(f.stapel))), nr = [...m][0]; return m.size === 1 && nr >= 1 && nr <= 5 ? ` · Modul ${nr} ${MODULNAMEN[nr - 1]}` : ""; };
+  if (runde_) ziele.push({art: "runde", t: z.runde?.t || runde_.t, text: `Fragen${modulText(runde_.fragen)} · Frage ${runde_.i + 1} von ${runde_.fragen.length}`, los: () => { runde = runde_; merkeZuletzt("runde"); frage(); }});
+  if (probe_) ziele.push({art: "probe", t: z.probe?.t || probe_.start, text: `${probe_.titel || "Prüfungssimulation"} · Frage ${probe_.i + 1} von ${probe_.fragen.length}`, los: () => { probe = probe_; simFrage(); }});
+  if (k && k.schritte.length) {
+    // Ist der zuletzt gezeigte Schritt schon abgehakt, geht es beim nächsten offenen weiter.
+    let i = Math.min(z.stoff.i, k.schritte.length - 1);
+    if (erledigt(k.schritte[i].id)) i = k.schritte.findIndex((x, n) => n > i && !erledigt(x.id));
+    if (i >= 0) ziele.push({art: "stoff", t: z.stoff.t, text: `Lernstoff · ${k.titel} · Schritt ${i + 1} von ${k.schritte.length}`, los: () => schrittSeite(k, i)});
+  }
+  return ziele.sort((a, b) => b.t - a.t)[0] || null;
+}
+let modulOffen;                        // Nummer des aufgeklappten Moduls; undefined: das erste unfertige
+function modulListe() {
+  return MODULNAMEN.map((name, i) => {
+    const kapitel = KAPITEL.filter(k => modulVon(k.titel) === i + 1), fragen = FRAGEN.filter(f => modulVon(f.stapel) === i + 1);
+    const schritte = kapitel.reduce((a, k) => a + k.schritte.length, 0), fest = kapitel.reduce((a, k) => a + sitzt(k), 0);
+    const geuebt = fragen.filter(f => status(f) !== "neu").length;
+    return {nr: i + 1, name, kapitel, fragen, schritte, fest, geuebt, fertig: schritte + fragen.length > 0 && fest === schritte && geuebt === fragen.length};
+  });
+}
+function wegTeil() {
+  const alle = modulListe(), module = nochLeer() ? alle : alle.filter(m => m.schritte + m.fragen.length);
+  if (!module.length) return "";
+  const jetzt = module.find(m => !m.fertig), offenNr = nochLeer() ? 0 : modulOffen === undefined ? jetzt?.nr : modulOffen;
+  const teil = (titel, klein, knopf, klick) => el("div", {class: "teil"},
+    el("div", {}, el("strong", {}, titel), el("span", {class: "leise"}, klein)), el("button", {"aria-label": `${titel}: ${knopf}`, onclick: klick}, knopf));
+  return [el("h2", {class: "abschnitt"}, "Dein Weg zur Prüfung"), ...module.map(m => {
+    const offen = m.nr === offenNr, gesamt = m.schritte + m.fragen.length, anteil = gesamt ? Math.round(100 * (m.fest + m.geuebt) / gesamt) : 0;
+    const naechst = m.kapitel.find(k => sitzt(k) < k.schritte.length), letzter = testErgebnisse(m.nr)[0]?.[1];
+    return el("div", {class: "karte modul" + (m === jetzt && !nochLeer() ? " jetzt" : "")},
+      el("button", {class: "modulkopf", "aria-expanded": String(offen), onclick: () => { if (nochLeer()) return zumRuf(); modulOffen = offen ? 0 : m.nr; start(); }},
+        el("span", {class: "nr"}, m.fertig ? "✓" : String(m.nr)),
+        el("span", {class: "mitte"}, el("strong", {}, m.name), el("span", {class: "fortschritt", role: "img", "aria-label": `${anteil} Prozent geschafft`}, el("i", {style: `width:${anteil}%`}))),
+        el("span", {class: "pfeil", "aria-hidden": "true"}, offen ? "▾" : "▸")),
+      ...(!offen ? [] : [
+        m.schritte ? teil("Lernstoff", `${m.fest} von ${m.schritte} Schritten`, "Lernen", () => naechst ? schrittSeite(naechst, Math.max(naechst.schritte.findIndex(x => !erledigt(x.id)), 0)) : modulSeite(m)) : "",
+        m.fragen.length ? teil("Fragen", `${m.geuebt} von ${m.fragen.length} geübt`, "Üben", () => beginne(ziehe(Math.min(Math.max(anzahl, 1), m.fragen.length), m.fragen))) : "",
+        m.fragen.length ? teil("Test", letzter ? `zuletzt ${letzter.r} von ${letzter.n} richtig` : `${Math.min(TEST_N, m.fragen.length)} Fragen`, "Starten", () => starteTest(m)) : "",
+        m.kapitel.length ? el("button", {class: "nebenbei", onclick: () => modulSeite(m)}, "Alle Kapitel ansehen") : ""]));
+  })];
+}
 // Kopf der Startseite: Symbol, Name und ein runder Knopf, der leuchtet, wenn neue Antworten noch nicht gesichert sind.
 const GKEY = KEY + "-gesichert";
 const merkeGesichert = () => { try { localStorage.setItem(GKEY, String(Date.now())); } catch {} };
@@ -1407,7 +1441,7 @@ function lernReiter() {
   const falsch = pool.filter(f => status(f) === "wiederholen");
   const themen = new Set(FRAGEN.map(f => f.stapel)).size;
   const n = Math.min(Math.max(anzahl, 1), pool.length);
-  const weiter = offeneRunde();
+  const weiter = offeneRunde(), ziel = nochLeer() ? null : weiterZiel();
   const eingabe = el("input", {type: "number", min: 1, max: pool.length || 1, value: [10, 20, 30, 50].includes(anzahl) ? "" : anzahl, placeholder: "Zahl", inputmode: "numeric", "aria-label": "Eigene Anzahl",
     onchange: e => { anzahl = parseInt(e.target.value, 10) || 20; start(); }});
   const schritte = KAPITEL.reduce((a, k) => a + k.schritte.length, 0);
@@ -1415,20 +1449,20 @@ function lernReiter() {
   return [
     ...appKopf(),
     nochLeer() ? ladeRuf() : "",
-    el("div", {class: "felder"},
-      schritte || nochLeer() ? standFeld("Lernstoff", KAPITEL.reduce((a, k) => a + sitzt(k), 0), schritte, "var(--akzent)", nochLeer() ? zumRuf : stoffSeite) : "",
-      standFeld("Fragen", pool.filter(f => status(f) !== "neu").length, pool.length, "var(--gut)")),
+    ziel ? el("button", {class: "weiterknopf", onclick: ziel.los}, el("strong", {}, "▶ Weiter, wo du warst"), el("span", {}, ziel.text)) : "",
+    ...[wegTeil()].flat(),
+    el("h2", {class: "abschnitt"}, "Gemischte Runde"),
     el("div", {class: "held"},
       ...[modulWahl()].flat(),
       el("div", {class: "wahl", role: "group", "aria-label": "Wie viele Fragen?"}, ...[10, 20, 30, 50].map(z =>
         el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
-      weiter ? el("button", {class: "los", onclick: () => { runde = weiter; frage(); }}, `▶ Weiter bei Frage ${weiter.i + 1} von ${weiter.fragen.length}`) : "",
-      el("button", {class: weiter ? "nebenbei" : "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, weiter ? `Neue Runde mit ${n} Fragen` : pool.length ? `▶ ${n} Fragen starten` : "▶ Fragen starten"),
+      weiter && ziel?.art !== "runde" ? el("button", {class: "nebenbei", onclick: () => { runde = weiter; frage(); }}, `▶ Weiter bei Frage ${weiter.i + 1} von ${weiter.fragen.length}`) : "",
+      el("button", {class: "los", disabled: !pool.length, onclick: () => beginne(ziehe(n))}, weiter ? `Neue Runde mit ${n} Fragen` : pool.length ? `▶ ${n} Fragen starten` : "▶ Fragen starten"),
       anzahl > pool.length && !nochLeer() ? el("p", {}, `Im Moment sind ${pool.length} Fragen ausgewählt.`) : ""),
-    KAPITEL.length || nochLeer() ? el("button", {class: "liste weg", onclick: nochLeer() ? zumRuf : wegSeite}, el("span", {}, "Dein Weg zur Prüfung"), el("span", {class: "leise"}, "Modul 1 bis 5")) : "",
-    gemerkteProbe() ? el("button", {class: "liste", onclick: () => { probe = gemerkteProbe(); simFrage(); }}, "Laufende Prüfung fortsetzen") : "",
+    gemerkteProbe() && ziel?.art !== "probe" ? el("button", {class: "liste", onclick: () => { probe = gemerkteProbe(); simFrage(); }}, "Laufende Prüfung fortsetzen") : "",
     meldung ? el("p", {class: "leise", style: "white-space:pre-line", role: "status"}, meldung) : "",
     el("div", {class: "raster"},
+      KAPITEL.length ? kachel(["lernen", "#32ade6"], "Lernstoff", `${KAPITEL.reduce((a, k) => a + sitzt(k), 0)} von ${schritte}`, stoffSeite) : nochLeer() ? kachel(["lernen", "#32ade6"], "Lernstoff", "noch leer", zumRuf) : "",
       offen.length ? kachel(["pruefung", "#34c759"], "Checklisten", `${offen.filter(p => erledigt(p.id)).length} von ${offen.length}`, checklistenSeite) : nochLeer() ? kachel(["pruefung", "#34c759"], "Checklisten", "noch leer", zumRuf) : "",
       themen > 1 ? kachel(["liste", "#007aff"], "Themen", stapelAus.size ? `${pool.length} Fragen` : "alle", themenSeite) : nochLeer() ? kachel(["liste", "#007aff"], "Themen", "noch leer", zumRuf) : "",
       kachel(["uhr", "#ff9500"], "Wiederholen", `${falsch.length} Fragen`, () => falsch.length && beginne(ziehe(Math.min(Math.max(anzahl, 1), falsch.length), falsch))),
@@ -1549,7 +1583,7 @@ function hilfeReiter() {
     thema("Prüfung üben", [KLAUSUREN.length ? `Unter „Prüfung“ eine Klausur wählen, mit ${PRUEFUNG_MIN} Minuten oder ohne Zeit.` : "",
       "Die Prüfungssimulation mischt Fragen aus allen Gebieten.", "Die Auswertung kommt erst am Ende.",
       "Bestanden-Regel in der App: 4 von 5 Bereichen mindestens 50 %, jeder mindestens 30 %. Bitte im Kurs bestätigen lassen."]),
-    KAPITEL.length ? thema("Lernstoff", ["Unter „Lernen“ ganz oben auf „Lernstoff“ tippen und ein Kapitel wählen.", "„Dein Weg zur Prüfung“ zeigt Modul 1 bis 5 der Reihe nach.", "Schritt für Schritt lesen: „Sitzt ✓“ oder „Nochmal ansehen“.",
+    KAPITEL.length ? thema("Lernstoff", ["Unter „Lernen“ in „Dein Weg zur Prüfung“ ein Modul antippen und „Lernen“ wählen. Alle Kapitel stehen auch unter der Kachel „Lernstoff“.", "„Weiter, wo du warst“ ganz oben setzt Fragen, Lernstoff oder Test dort fort, wo du zuletzt warst.", "Schritt für Schritt lesen: „Sitzt ✓“ oder „Nochmal ansehen“.",
       "★ ist eine Einschätzung, was wichtig ist.", "Grün „Berichtigt“: richtige Angabe, darunter steht, was vorher da stand.", "⚠ weist auf offene oder mögliche Fehler in den Folien hin.", "Am Ende „Passende Fragen üben“.", "Zusammengefasst aus den Folien. Nur die markierten Stellen wurden am Gesetz geprüft."]) : "",
     MUENDLICH ? thema("Mündliche Prüfung", ["Unten auf „Mündlich“ tippen.", "Fall öffnen und Felder ausfüllen. Das wird automatisch gespeichert.",
       "Fertige Fälle markieren.", "„Als PDF speichern“ zum Ausdrucken."]) : "",
@@ -1611,9 +1645,14 @@ function konfetti(ziel, menge = 36) {
 }
 const HAKEN = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
+// Wo man zuletzt war (Fragen, Lernstoff, Prüfung), nur auf diesem Gerät.
+const WKEY = KEY + "-zuletzt";
+function zuletzt() { try { return JSON.parse(localStorage.getItem(WKEY)) || {}; } catch { return {}; } }
+function merkeZuletzt(art, wert = {}) { try { localStorage.setItem(WKEY, JSON.stringify({...zuletzt(), [art]: {...wert, t: Date.now()}})); } catch {} }
 // Die angefangene Runde bleibt auf dem Gerät, bis sie fertig oder durch eine neue ersetzt ist.
 const RKEY = KEY + "-runde";
 function merkeRunde(i) {
+  merkeZuletzt("runde");
   try {
     if (i >= runde.fragen.length) localStorage.removeItem(RKEY);
     else localStorage.setItem(RKEY, JSON.stringify({ids: runde.fragen.map(f => f.id), i, f: runde.falsch.map(f => f.id), serie: runde.serie, t: runde.t}));
