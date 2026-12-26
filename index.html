@@ -130,13 +130,20 @@ button.sichern.leuchtet{background:#e85d04;color:#fff;box-shadow:0 0 0 3px var(-
 .weiterknopf{display:block;width:100%;text-align:left;background:#e85d04;color:#fff;border:0;border-radius:16px;padding:14px 16px;margin-bottom:18px}
 .weiterknopf strong{display:block;font-size:1.1rem}.weiterknopf span{display:block;font-size:.9rem;margin-top:2px}
 h2.abschnitt{font-size:1.25rem;margin:4px 0 10px}
-.karte.modul{padding:12px 16px;margin-bottom:10px}
-.karte.modul.jetzt{border:2px solid #e85d04}
+.karte.modul{padding:12px 16px;margin-bottom:10px;border-left:7px solid var(--modul)}
 button.modulkopf{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:4px 0;margin:0;color:inherit;text-align:left}
-.modulkopf .nr{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--fill);color:var(--leise)}
-.modul.jetzt .nr{background:#e85d04;color:#fff}
+.modulkopf .nr{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--modul);color:#fff}
 .modulkopf .mitte{flex:1;min-width:0}.modulkopf .mitte strong{display:block}
-.modulkopf .fortschritt{display:block;height:6px;margin:6px 0 0}.modulkopf .fortschritt i{display:block;background:#e85d04}
+.modulkopf .fortschritt{display:block;height:6px;margin:6px 0 0}.modulkopf .fortschritt i{display:block;background:var(--modul)}
+.donut{flex:none;border-radius:50%;display:grid;place-items:center;text-align:center}
+.donut>span{border-radius:50%;background:var(--karte);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut>span>*{display:block;margin:0;padding:0;position:static}
+.donut.dgross{width:210px;height:210px;margin:0 auto}.donut.dgross>span{width:150px;height:150px}.donut.dgross b{font-size:2.4rem;line-height:1.1}
+.donut.dklein{width:66px;height:66px}.donut.dklein>span{width:44px;height:44px;font-size:.8rem;font-weight:700}
+.legende{display:flex;justify-content:center;gap:16px;margin-top:14px;font-size:.9rem}
+.legende span{display:flex;align-items:center;gap:6px}.legende i{width:12px;height:12px;border-radius:50%}
+button.modulwert{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--karte);color:inherit;border:0;border-left:7px solid var(--modul);border-radius:16px;padding:12px 16px;margin:0 0 10px}
+.modulwert .mitte{flex:1;min-width:0}.modulwert .mitte strong,.modulwert .mitte span{display:block}.modulwert .nrname{color:var(--modul);font-weight:700}
 .teil{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--fill);margin-top:6px}
 .teil div{flex:1;min-width:0}.teil strong,.teil span{display:block}.teil span{font-size:.85rem}
 .teil button{width:auto;flex:none;margin:0;min-width:92px}
@@ -1148,16 +1155,34 @@ function pruefungsListe() {
     })));
   }));
 }
+// Donut: Grün gekonnt, Rot wiederholen, Grau noch neu.
+function donut(liste, art, mitte) {
+  const z = zaehle(liste), g = 100 * z.k / liste.length, f = 100 * z.w / liste.length;
+  return el("div", {class: "donut " + art, role: "img", "aria-label": `${prozentVon(z.k, liste.length)} Prozent gut, ${prozentVon(z.w, liste.length)} Prozent schlecht`,
+    style: `background:conic-gradient(var(--gut) 0 ${g}%, var(--schlecht) 0 ${g + f}%, var(--fill) 0)`}, el("span", {}, ...mitte));
+}
+const prozentVon = (n, von) => n ? Math.max(1, Math.round(100 * n / von)) : 0;
+// Modul 1 bis 5 entsprechen diesen Prüfungsbereichen.
+const MODULBEREICH = ["C", "A", "B", "D", "E"];
 function details() {
   const rest = FRAGEN.filter(f => gebiet(f) < 0), falsch = FRAGEN.filter(f => status(f) === "wiederholen");
   const pruefungen = Object.keys(stand.p || {}).length;
+  const gekonnt = FRAGEN.length ? prozentVon(zaehle(FRAGEN).k, FRAGEN.length) : 0;
+  const zeileWert = (liste, kopf, name, farbe, klick) => {
+    const z = zaehle(liste), gut = prozentVon(z.k, liste.length), schlecht = prozentVon(z.w, liste.length);
+    return el("button", {class: "modulwert", style: `--modul:${farbe}`, onclick: klick}, donut(liste, "dklein", [`${gut}%`]),
+      el("span", {class: "mitte"}, kopf ? el("span", {class: "nrname"}, kopf) : "", el("strong", {}, name), el("span", {class: "leise"}, `${gut}% gut · ${schlecht}% schlecht`)),
+      el("span", {class: "leise", "aria-hidden": "true"}, "›"));
+  };
   seite("Auswertung", start,
     falsch.length ? uebeKnopf("Falsche wiederholen", falsch) : "",
-    el("div", {class: "karte"}, ...Object.entries(BEREICHE).map(([b, name]) => {
+    FRAGEN.length ? el("div", {class: "karte"}, donut(FRAGEN, "dgross", [el("b", {}, gekonnt + " %"), el("span", {class: "leise"}, "gekonnt")]),
+      el("div", {class: "legende"}, ...[["var(--gut)", "Gut"], ["var(--schlecht)", "Schlecht"], ["var(--fill)", "Noch neu"]].map(([farbe, t]) => el("span", {}, el("i", {style: "background:" + farbe}), t)))) : "",
+    ...MODULBEREICH.map((b, i) => {
       const liste = FRAGEN.filter(f => GEBIETE[gebiet(f)]?.[0] === b);
-      return liste.length ? standZeile(name, liste, () => bereichSeite(b), b) : "";
-    }), rest.length ? standZeile("Sonstige", rest, () => themaSeite("Sonstige", rest, details), "+") : ""),
-    el("p", {class: "leise"}, "Prozent = gekonnte Fragen. Grün: gekonnt, Rot: wiederholen, Grau: neu."),
+      return liste.length ? zeileWert(liste, `Modul ${i + 1}`, MODULNAMEN[i], MODULFARBEN[i], () => bereichSeite(b)) : "";
+    }),
+    rest.length ? zeileWert(rest, "", "Sonstige", "#8e8e93", () => themaSeite("Sonstige", rest, details)) : "",
     rundenListe().length ? zeile("Letzte Runden", String(rundenListe().length), rundenSeite) : "",
     pruefungen ? zeile("Prüfungen und Simulationen", String(pruefungen), () => seite("Prüfungen", details, pruefungsListe())) : "");
 }
@@ -1331,6 +1356,8 @@ function themenSeite() {
 }
 // Module für die Startseite und „Dein Weg zur Prüfung“.
 const MODULNAMEN = ["Recht und Vermittler", "Vorsorge", "Kranken, Pflege, Unfall", "Hausrat, Gebäude", "Haftpflicht, Kfz, Rechtsschutz"];
+// Eine Farbe je Modul; Grün und Rot bleiben für „gut“ und „schlecht“ frei.
+const MODULFARBEN = ["#0a7aea", "#a24ddb", "#0e8f9c", "#b7791f", "#e0267f"];
 const modulVon = text => +(text.match(/Modul (\d)/)?.[1] || 0);
 function checklistenSeite() { seite("Checklisten", start, listenKarte()); }
 const TEST_N = 20;                    // Fragen je Modultest
@@ -1384,7 +1411,7 @@ function wegTeil() {
   return [el("h2", {class: "abschnitt"}, "Dein Weg zur Prüfung"), ...module.map(m => {
     const offen = m.nr === offenNr, gesamt = m.schritte + m.fragen.length, anteil = gesamt ? Math.round(100 * (m.fest + m.geuebt) / gesamt) : 0;
     const naechst = m.kapitel.find(k => sitzt(k) < k.schritte.length), letzter = testErgebnisse(m.nr)[0]?.[1];
-    return el("div", {class: "karte modul" + (m === jetzt && !nochLeer() ? " jetzt" : "")},
+    return el("div", {class: "karte modul", style: `--modul:${MODULFARBEN[m.nr - 1]}`},
       el("button", {class: "modulkopf", "aria-expanded": String(offen), onclick: () => { if (nochLeer()) return zumRuf(); modulOffen = offen ? 0 : m.nr; start(); }},
         el("span", {class: "nr"}, m.fertig ? "✓" : String(m.nr)),
         el("span", {class: "mitte"}, el("strong", {}, m.name), el("span", {class: "fortschritt", role: "img", "aria-label": `${anteil} Prozent geschafft`}, el("i", {style: `width:${anteil}%`}))),
