@@ -77,6 +77,7 @@ main>button.liste.weg{margin-bottom:12px;font-weight:600}
 button.stationkopf{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0;min-height:0;color:var(--text)}.stationkopf span{display:block}
 .station .haupt{width:100%;margin:10px 0 0}
 .held button.los{width:100%;background:var(--akzent);color:#fff;font-weight:600;min-height:50px;border-radius:12px}
+.wahltitel{margin:0 0 6px}
 .wahl{display:flex;background:var(--fill);border-radius:10px;padding:2px;margin-bottom:12px}
 .wahl button,.wahl input[type=number]{flex:1;min-width:0;width:0;min-height:36px;padding:6px 0;text-align:center;font:inherit;color:var(--text);background:none;border:0;border-radius:8px}
 .wahl button[aria-pressed="true"]{background:var(--karte);box-shadow:0 2px 6px #0000001f;font-weight:600}
@@ -1358,6 +1359,25 @@ const ladeRuf = () => el("div", {class: "karte", id: "ruf"},
   el("label", {class: "laden ruf"}, "Paket oder Dateien laden", el("input", {type: "file", multiple: true, hidden: true, accept: DATEIARTEN, onchange: e => ladeUndZeige([...e.target.files])})),
   el("button", {class: "nebenbei", onclick: () => eigeneSeite()}, "Eigene Unterlagen umwandeln"));
 const zumRuf = () => { if (reiter !== "lernen") zuReiter("lernen"); document.getElementById("ruf")?.scrollIntoView({behavior: "smooth", block: "center"}); };
+// Schnellwahl vor der Runde: alle Themen oder einzelne Module (dieselbe Auswahl wie unter „Themen“).
+function modulWahl() {
+  const module = [1, 2, 3, 4, 5].filter(m => FRAGEN.some(f => modulVon(f.stapel) === m));
+  if (module.length < 2) return "";
+  const stapel = [...new Set(FRAGEN.map(f => f.stapel))];
+  const an = stapel.filter(s => !stapelAus.has(s));
+  const gewaehlt = module.filter(m => stapel.every(s => modulVon(s) !== m || !stapelAus.has(s)));
+  const ganzeModule = an.length && an.every(s => gewaehlt.includes(modulVon(s)));
+  const nimm = wahl => { stapelAus = new Set(wahl.length ? stapel.filter(s => !wahl.includes(modulVon(s))) : []); start(); };
+  const alle = !stapelAus.size;
+  return [el("p", {class: "leise wahltitel"}, alle ? "Alle Themen" : ganzeModule ? "Modul " + gewaehlt.join(", ") : "Eigene Auswahl (siehe Themen)"),
+    el("div", {class: "wahl", role: "group", "aria-label": "Welche Module?"},
+      el("button", {"aria-pressed": String(alle), onclick: () => nimm([])}, "Alle"),
+      ...module.map(m => {
+        const ist = !alle && ganzeModule && gewaehlt.includes(m);
+        return el("button", {"aria-pressed": String(ist), "aria-label": "Modul " + m,
+          onclick: () => nimm(ist ? gewaehlt.filter(x => x !== m) : ganzeModule && !alle ? [...gewaehlt, m] : [m])}, "M" + m);
+      }))];
+}
 function lernReiter() {
   const pool = auswahlPool();
   const falsch = pool.filter(f => status(f) === "wiederholen");
@@ -1375,6 +1395,7 @@ function lernReiter() {
       schritte || nochLeer() ? standFeld("Lernstoff", KAPITEL.reduce((a, k) => a + sitzt(k), 0), schritte, "var(--akzent)", nochLeer() ? zumRuf : stoffSeite) : "",
       standFeld("Fragen", pool.filter(f => status(f) !== "neu").length, pool.length, "var(--gut)")),
     el("div", {class: "held"},
+      ...[modulWahl()].flat(),
       el("div", {class: "wahl", role: "group", "aria-label": "Wie viele Fragen?"}, ...[10, 20, 30, 50].map(z =>
         el("button", {"aria-pressed": String(anzahl === z), onclick: () => { anzahl = z; start(); }}, String(z))), eingabe),
       weiter ? el("button", {class: "los", onclick: () => { runde = weiter; frage(); }}, `▶ Weiter bei Frage ${weiter.i + 1} von ${weiter.fragen.length}`) : "",
